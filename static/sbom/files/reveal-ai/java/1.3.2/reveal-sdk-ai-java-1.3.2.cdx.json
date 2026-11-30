@@ -3,7 +3,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
   "serialNumber": "urn:uuid:e6f85109-9db6-42df-b986-351d059af76f",
-  "version": 2,
+  "version": 3,
   "metadata": {
     "timestamp": "2026-11-26T14:44:00Z",
     "lifecycles": [
@@ -3533,7 +3533,7 @@
       "analysis": {
         "state": "not_affected",
         "justification": "requires_environment",
-        "detail": "Request smuggling requires a front-end proxy that parses requests differently from Jetty. Reveal uses Jetty only for an internal HTTP/1.1 listener that the local Reveal engine connects to directly, and Reveal does not place a proxy in front of it. Reassess if a reverse proxy is deployed in front of that listener.",
+        "detail": "Request smuggling requires a front-end proxy that parses requests differently from Jetty. Reveal's server-side use of Jetty is limited to an internal HTTP/1.1 listener that the local Reveal engine connects to directly, and Reveal does not place a proxy in front of it. Reassess if a reverse proxy is deployed in front of that listener.",
         "firstIssued": "2026-11-26T14:44:00Z",
         "lastUpdated": "2026-11-26T14:44:00Z"
       },

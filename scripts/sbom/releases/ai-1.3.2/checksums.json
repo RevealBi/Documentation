@@ -3,7 +3,7 @@
   "files": [
     {
       "file": "README.md",
-      "sha256": "1f04133b35bdbbb7da9093b71db6ca4057c2f13762d872b131aea7c5a1434c84"
+      "sha256": "4899964e4622b9f74726efd94ff106506ce173d4dfc4228ffbaee47c79173f27"
     },
     {
       "file": "scan-summary.json",
@@ -11,7 +11,7 @@
     },
     {
       "file": "vex-assessments.json",
-      "sha256": "9ac1a7405b2515706149457ee6917be2d6459ccc555b46fa602fd16ab90c44fe"
+      "sha256": "393b49c51de252b8aeda35745718668c3fb8f07992497c5790471d02dbae3382"
     }
   ]
 }
