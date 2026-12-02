@@ -211,7 +211,8 @@ The same option names are used across all server platforms — ASP.NET sets them
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `ProjectId` | `string` | `""` | **Required.** Your Google Cloud project ID. |
-| `CredentialsPath` | `string` | `""` | Path to the Google Cloud credentials JSON file. |
+| `CredentialsPath` | `string` | `""` | Path to the service account's JSON key file. Set this or `ServiceAccountJson`, not both. |
+| `ServiceAccountJson` | `string` | `""` | The contents of the service account's JSON key file, for keys kept in a secrets manager or an environment variable. Set this or `CredentialsPath`, not both. See [Passing the Key as JSON](#passing-the-key-as-json). |
 | `Location` | `string` | `"us-central1"` | The Google Cloud region for the model. |
 | `Publisher` | `string` | `"google"` | The model publisher. |
 | `Model` | `string` | `"gemini-2.5-pro"` | The Gemini model to use. |
@@ -236,9 +237,56 @@ Before using the Google Gemini provider, you need:
 3. Create a new service account or select an existing one
 4. Grant the **Vertex AI User** role
 5. Create a key in JSON format and download it
-6. Set the `CredentialsPath` option to the path of the downloaded JSON file
+6. Set the `CredentialsPath` option to the path of the downloaded JSON file, or pass its contents in `ServiceAccountJson`
 
-The provider sets the `GOOGLE_APPLICATION_CREDENTIALS` environment variable automatically based on the `CredentialsPath` option.
+The provider hands the key to the Vertex AI client directly. It doesn't change any environment variable, so other Google libraries in your application keep their own credentials.
+
+Only service account keys are accepted. The provider stops at startup with an error if the key is invalid, if it's another kind of Google credential (such as a gcloud user credential or a workload identity federation configuration), or if both `CredentialsPath` and `ServiceAccountJson` are set. When neither option is set, the provider uses [Application Default Credentials](https://cloud.google.com/docs/authentication/application-default-credentials).
+
+### Passing the Key as JSON
+
+If you keep the key in a secrets manager or an environment variable rather than in a file, pass the JSON itself in `ServiceAccountJson`. The examples read it from a `GCP_SERVICE_ACCOUNT_JSON` environment variable:
+
+<Tabs groupId="code" queryString>
+  <TabItem value="aspnet" label="ASP.NET" default>
+
+```csharp title="Program.cs"
+builder.Services.AddRevealAI()
+    .AddGoogle(options =>
+    {
+        options.ProjectId = "your-gcp-project-id";
+        options.ServiceAccountJson = Environment.GetEnvironmentVariable("GCP_SERVICE_ACCOUNT_JSON")!;
+    });
+```
+
+With configuration binding, you can skip the code and set it in User Secrets or as the `RevealAI__Google__ServiceAccountJson` environment variable instead.
+
+  </TabItem>
+
+  <TabItem value="node" label="Node.js">
+
+```javascript title="server.js"
+const aiSettings = {
+    google: {
+        ProjectId: process.env.GCP_PROJECT_ID,
+        ServiceAccountJson: process.env.GCP_SERVICE_ACCOUNT_JSON
+    }
+};
+```
+
+  </TabItem>
+
+  <TabItem value="java" label="Java">
+
+```java title="Application.java"
+Map<String, Object> aiSettings = Map.of(
+        "google", Map.of(
+                "ProjectId", System.getenv("GCP_PROJECT_ID"),
+                "ServiceAccountJson", System.getenv("GCP_SERVICE_ACCOUNT_JSON")));
+```
+
+  </TabItem>
+</Tabs>
 
 ## Available Models
 
@@ -307,6 +355,6 @@ Choose a region close to your application for lower latency.
 
 :::danger Never Commit Credentials
 
-Never commit Google Cloud credentials JSON files to source control. Store them securely and reference the path through environment variables or User Secrets.
+Never commit Google Cloud credentials JSON files to source control, or paste their contents into committed configuration. Store them securely and pass the path or the JSON through environment variables, User Secrets, or a secrets manager.
 
 :::
