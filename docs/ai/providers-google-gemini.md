@@ -245,7 +245,7 @@ Only service account keys are accepted. The provider stops at startup with an er
 
 ### Passing the Key as JSON
 
-If you keep the key in a secrets manager or an environment variable rather than in a file, pass the JSON itself in `ServiceAccountJson`. The examples read it from a `GCP_SERVICE_ACCOUNT_JSON` environment variable:
+If you keep the key in a secrets manager or an environment variable rather than in a file, pass the JSON itself in `ServiceAccountJson`. It replaces `CredentialsPath`: if you're switching from the file-based setup above, remove `CredentialsPath` wherever you set it, because the provider stops at startup when both are set. The examples read the key from a `GCP_SERVICE_ACCOUNT_JSON` environment variable:
 
 <Tabs groupId="code" queryString>
   <TabItem value="aspnet" label="ASP.NET" default>
@@ -260,6 +260,8 @@ builder.Services.AddRevealAI()
 ```
 
 With configuration binding, you can skip the code and set it in User Secrets or as the `RevealAI__Google__ServiceAccountJson` environment variable instead.
+
+ASP.NET merges every configuration source, and the code above runs after them. A `CredentialsPath` left in `appsettings.json` (for example, from the [configuration file example](#using-a-configuration-file)) stays set alongside `ServiceAccountJson`, so delete it there too.
 
   </TabItem>
 
