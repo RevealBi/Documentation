@@ -20,7 +20,7 @@ Versions with a `-preview` suffix let you try features before they are released.
 
 ## Before You Report a Bug on an Earlier Version
 
-1. Check the [release notes](release-notes.md) for a fix in a later version.
+1. Check the [release notes](https://help.revealbi.io/web/release-notes/) for a fix in a later version.
 2. Try to reproduce the bug on the latest release.
 
 If the bug doesn't reproduce on the latest release, upgrade to get the fix. If it does, [report it](https://github.com/RevealBi/Reveal.Sdk/issues/new?template=bug_report.yml) and include the version you tested.
