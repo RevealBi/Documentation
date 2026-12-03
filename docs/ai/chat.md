@@ -41,13 +41,15 @@ DELETE /api/reveal/ai/chat/session
 
 ```typescript
 {
-  // Message (one required)
-  message?: string,               // Natural language message/request
+  // Required
+  message: string,                // Natural language message/request
 
   // Optional context
   datasourceId?: string,          // Datasource to work with (omit it to let the AI choose from the catalog)
   dashboard?: string,             // Dashboard JSON for editing/analysis
   visualizationId?: string,       // Visualization ID for visualization-specific operations
+  intent?: string,                // Operation to run, skipping the intent classifier (see Intent values)
+  updateChatState?: boolean,      // With intent: keep the operation's result in the session (default: false)
 
   // Optional configuration
   model?: string,                 // LLM model override
@@ -60,18 +62,40 @@ DELETE /api/reveal/ai/chat/session
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `datasourceId` | string | No | Identifier of the datasource to work with. Omit it to let the AI choose the datasources from the catalog. |
-| `message` | string | Conditional* | User's natural language message or request |
+| `message` | string | Yes | User's natural language message or request |
 | `dashboard` | string | No | Dashboard JSON (RDash format) for editing or analysis context |
 | `visualizationId` | string | No | Visualization identifier for visualization-specific operations |
+| `intent` | string | No | Operation to run instead of letting the AI classify the message. See [Intent values](#intent-values) |
+| `updateChatState` | boolean | No | With `intent`, whether the session keeps the operation's result for later requests. Defaults to `false` |
 | `model` | string | No | Name of specific LLM model to use for this request |
 | `stream` | boolean | No | When `true`, returns a `text/event-stream` (SSE) response with progress events, text chunks, and a final complete event. When `false` (default), returns a plain `application/json` response. |
-
-\* Either `message` or `intent` must be provided
 
 **Parameter Details:**
 
 - **`datasourceId`**: The datasource the chat works with. Without it, the chat session works over the whole metadata catalog: the AI picks the datasources each request needs, and one dashboard can combine several of them. The AI only considers the datasources whose metadata the request's user can read. If your application restricts datasources per user, filter metadata per user in your [metadata storage provider](./metadata-storage-provider.md), returning nothing for the datasources a user can't use. The browser decides whether a request names a datasource, so don't rely on it to restrict access.
 - **`dashboard`**: Provide when editing existing dashboards or analyzing dashboard content.
+
+### Intent values
+
+Without an `intent`, the AI decides from the message whether to build, edit or analyze a dashboard, or to answer conversationally. Set `intent` to run a specific operation instead. The values are the same intent names the response's [`intent`](#response-intent) field reports, except `default`, which isn't accepted as a request value:
+
+| Value | Operation |
+|---|---|
+| `generation-build-report` | Generate a new dashboard |
+| `generation-edit-existing-report` | Edit the current dashboard |
+| `generation-add-widget-filters` | Add filters to the current dashboard's visualizations |
+| `generation-add-global-filters` | Add dashboard filters to the current dashboard |
+| `widget-adjustment-global-filters` | Adjust the dashboard filters the visualization in `visualizationId` uses. Without `visualizationId`, it adjusts every dashboard filter |
+| `widget-analysis` | Analyze the visualization in `visualizationId`. Requires `visualizationId` |
+| `dashboard-analysis` | Analyze the whole dashboard |
+
+These are the chat operations among Reveal's intents. [Intents](./intents.md) lists every intent, including the ones a request can't set, and how to map each one to a profile.
+
+The values are case-insensitive. The earlier values (`buildreport`, `editexistingreport`, `addwidgetfilters`, `addglobalfilters`, `adjustwidgetglobalfilters`, `widgetanalysis`, `dashboardanalysis`) still work.
+
+When the session has no visualizations, an edit or an add-filters request builds a new dashboard, and a dashboard filter adjustment runs a dashboard analysis. An empty or unrecognized value, `default` included, runs a dashboard analysis.
+
+A request with an `intent` isn't part of the conversation: it doesn't add a turn to the [conversation history](#conversation-history), and by default the session doesn't keep its result, so a later request still works on the earlier dashboard. Set `updateChatState` to `true` to keep the result in the session.
 
 ## Response Format
 
@@ -83,6 +107,7 @@ When `stream` is `false` or omitted, the endpoint returns a plain JSON response:
 {
   "explanation": "Based on your data, I've created a dashboard showing sales by region...",
   "dashboard": "{...rdash JSON...}",
+  "intent": "generation-build-report",
   "finishReason": "Stop",
   "usage": {
     "inputTokens": 1243,
@@ -91,7 +116,22 @@ When `stream` is `false` or omitted, the endpoint returns a plain JSON response:
 }
 ```
 
-`finishReason` is the stop reason reported by the LLM. `usage` contains token counts when the active provider reports them.
+`intent` names the operation that ran (see [Response intent](#response-intent)). `finishReason` is the stop reason reported by the LLM. `usage` contains token counts when the active provider reports them.
+
+#### Response intent
+
+`intent` reports what the request did, for example whether a message edited the current dashboard or built a new one. The values are [intent](./intents.md) names:
+
+| Value | The request... |
+|---|---|
+| `generation-build-report` | Generated a new dashboard |
+| `generation-edit-existing-report`, `generation-add-widget-filters`, `generation-add-global-filters` | Edited the current dashboard |
+| `widget-analysis` | Analyzed a visualization |
+| `dashboard-analysis` | Analyzed the whole dashboard |
+| `widget-adjustment-global-filters` | Adjusted the dashboard filters a visualization uses |
+| `default` | Answered conversationally, without changing the dashboard |
+
+It's the operation that ran, which can differ from the requested `intent`: an edit requested when the session has no visualizations builds a new dashboard and reports `generation-build-report`. `intent` is missing or `null` when the server couldn't determine which operation ran.
 
 On error, the response includes an error message with the appropriate HTTP status code (400 or 500):
 
@@ -139,6 +179,7 @@ data: {
   "result": {
     "explanation": "Based on your data, I've created a dashboard showing sales by region...",
     "dashboard": "{...rdash JSON...}",
+    "intent": "generation-build-report",
     "finishReason": "Stop",
     "usage": {
       "inputTokens": 1243,
@@ -151,10 +192,11 @@ data: {
 **Result Structure:**
 - `explanation`: Natural language explanation of what was done
 - `dashboard`: Generated or modified dashboard JSON (when applicable)
+- `intent`: The operation that ran (see [Response intent](#response-intent))
 - `finishReason`: Why the LLM stopped generating content. Common values are `Stop`, `Length`, and `ContentFilter`
 - `usage`: Optional token usage details from the provider, typically including `inputTokens` and `outputTokens`
 
-The streamed `text` events only carry explanation fragments. `finishReason` and `usage` are returned in the final `complete` event payload.
+The streamed `text` events only carry explanation fragments. `intent`, `finishReason` and `usage` are returned in the final `complete` event payload.
 
 #### error Event
 Sent if processing fails.
