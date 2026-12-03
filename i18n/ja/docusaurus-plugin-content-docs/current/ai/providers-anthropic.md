@@ -237,7 +237,24 @@ builder.Services.AddRevealAI()
 
   <TabItem value="node" label="Node.js">
 
-```javascript
+`providers` の Anthropic 接続で `promptCaching` を `false` に設定します：
+
+```javascript title="server.js"
+revealAI.withOptions({
+    providers: {
+        anthropic: { type: 'Anthropic', apiKey: process.env.ANTHROPIC_API_KEY, promptCaching: false }
+    },
+    profiles: {
+        default: { provider: 'anthropic', model: 'claude-sonnet-4-5' }
+    },
+    defaultProfile: 'default'
+});
+```
+
+従来の `defaultProvider` と `settings` オプションを使用する場合は、代わりに `anthropic` の設定で指定します：
+
+```javascript title="server.js"
+// 従来の構成: defaultProvider と settings
 const aiSettings = {
     anthropic: {
         ApiKey: process.env.ANTHROPIC_API_KEY,
@@ -246,16 +263,36 @@ const aiSettings = {
 };
 ```
 
+プラグインのオプションに `providers`、`profiles`、`intents`、`defaultProfile`、`dynamicProfiles` のいずれかが含まれると、従来の `settings` は無視されます。その場合は、`providers` のエントリで `promptCaching` を設定してください。
+
   </TabItem>
 
   <TabItem value="java" label="Java">
 
-```java
+`addProvider` の Anthropic 接続で `promptCaching` を `false` に設定します：
+
+```java title="Application.java"
+RevealAIPluginOptions aiPluginOptions = RevealAIPluginOptions.builder()
+        .addProvider("anthropic", Map.of(
+                "type", "Anthropic",
+                "apiKey", System.getenv("ANTHROPIC_API_KEY"),
+                "promptCaching", false))
+        .addProfile("default", Map.of("provider", "anthropic", "model", "claude-sonnet-4-5"))
+        .defaultProfile("default")
+        .build();
+```
+
+従来の `defaultProvider` と `settings` オプションを使用する場合は、代わりに `anthropic` の設定で指定します：
+
+```java title="Application.java"
+// 従来の構成: defaultProvider と settings
 Map<String, Object> aiSettings = Map.of(
         "anthropic", Map.of(
                 "ApiKey", System.getenv("ANTHROPIC_API_KEY"),
                 "PromptCaching", false));
 ```
+
+プラグインのオプションで `addProvider`、`addProfile`、`mapIntent`、`defaultProfile`、`addDynamicProfile` のいずれかを使用すると、従来の `settings` は無視されます。その場合は、`addProvider` のエントリで `promptCaching` を設定してください。
 
   </TabItem>
 </Tabs>

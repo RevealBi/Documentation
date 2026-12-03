@@ -237,7 +237,24 @@ Or in configuration: set `PromptCaching` to `false` in the connection's section,
 
   <TabItem value="node" label="Node.js">
 
-```javascript
+Set `promptCaching` to `false` on the Anthropic connection in `providers`:
+
+```javascript title="server.js"
+revealAI.withOptions({
+    providers: {
+        anthropic: { type: 'Anthropic', apiKey: process.env.ANTHROPIC_API_KEY, promptCaching: false }
+    },
+    profiles: {
+        default: { provider: 'anthropic', model: 'claude-sonnet-4-5' }
+    },
+    defaultProfile: 'default'
+});
+```
+
+With the legacy `defaultProvider` and `settings` options, set it in the `anthropic` settings instead:
+
+```javascript title="server.js"
+// Legacy configuration: defaultProvider and settings
 const aiSettings = {
     anthropic: {
         ApiKey: process.env.ANTHROPIC_API_KEY,
@@ -246,16 +263,36 @@ const aiSettings = {
 };
 ```
 
+The legacy `settings` are ignored as soon as the plugin options include `providers`, `profiles`, `intents`, `defaultProfile` or `dynamicProfiles`, so in that case set `promptCaching` on the `providers` entry.
+
   </TabItem>
 
   <TabItem value="java" label="Java">
 
-```java
+Set `promptCaching` to `false` on the Anthropic connection in `addProvider`:
+
+```java title="Application.java"
+RevealAIPluginOptions aiPluginOptions = RevealAIPluginOptions.builder()
+        .addProvider("anthropic", Map.of(
+                "type", "Anthropic",
+                "apiKey", System.getenv("ANTHROPIC_API_KEY"),
+                "promptCaching", false))
+        .addProfile("default", Map.of("provider", "anthropic", "model", "claude-sonnet-4-5"))
+        .defaultProfile("default")
+        .build();
+```
+
+With the legacy `defaultProvider` and `settings` options, set it in the `anthropic` settings instead:
+
+```java title="Application.java"
+// Legacy configuration: defaultProvider and settings
 Map<String, Object> aiSettings = Map.of(
         "anthropic", Map.of(
                 "ApiKey", System.getenv("ANTHROPIC_API_KEY"),
                 "PromptCaching", false));
 ```
+
+The legacy `settings` are ignored as soon as the plugin options use `addProvider`, `addProfile`, `mapIntent`, `defaultProfile` or `addDynamicProfile`, so in that case set `promptCaching` on the `addProvider` entry.
 
   </TabItem>
 </Tabs>
