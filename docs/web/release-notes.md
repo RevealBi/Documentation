@@ -3,8 +3,6 @@ import TabItem from '@theme/TabItem';
 
 # Release Notes
 
-Bug fixes and improvements ship only in the latest release. Fixes are not backported to earlier versions unless the issue is critical. If you find a bug on an earlier version, check the notes below for a fix and try to reproduce it on the latest release before you report it. See [Support Policies](https://www.revealbi.io/support-policies/) for details.
-
 ## Preview
 
 ### New Features
