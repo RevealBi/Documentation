@@ -68,6 +68,7 @@ DELETE /api/reveal/ai/chat/session
 | `intent` | string | No | Operation to run instead of letting the AI classify the message. See [Intent values](#intent-values) |
 | `updateChatState` | boolean | No | With `intent`, whether the session keeps the operation's result for later requests. Defaults to `false` |
 | `model` | string | No | Name of specific LLM model to use for this request |
+| `timeZone` | string | No | IANA time zone name (for example `"Asia/Tokyo"`) for the data the AI reads. `RevealSdkClient` sends it automatically; see [Time Zone](/ai/sdk-request-configuration#time-zone). Defaults to UTC |
 | `stream` | boolean | No | When `true`, returns a `text/event-stream` (SSE) response with progress events, text chunks, and a final complete event. When `false` (default), returns a plain `application/json` response. |
 
 **Parameter Details:**
