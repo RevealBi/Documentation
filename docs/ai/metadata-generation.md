@@ -14,7 +14,13 @@ Generating only what changed is useful when:
 - a new database or table was added to a datasource that already has metadata;
 - a stored table document is missing or damaged, and needs repairing without regenerating the whole datasource.
 
-The endpoint is available on ASP.NET Core, Node.js and Java, at the same path as the other AI endpoints. On ASP.NET Core, `targets` and the request validation described on this page require `Reveal.Sdk.AI` 1.6.172-preview or later, which is only available as a preview so far.
+The endpoint is available on ASP.NET Core, Node.js and Java, at the same path as the other AI endpoints. `targets` and the request validation described on this page require these package versions or later:
+
+| Platform | Package | Minimum version |
+|----------|---------|-----------------|
+| ASP.NET Core | `Reveal.Sdk.AI` | 1.6.172-preview. The first stable release that includes them is 1.6.358. |
+| Node.js | `reveal-sdk-node-ai` | 1.3.0 |
+| Java | `reveal-sdk-ai` | 1.3.0 |
 
 ---
 
