@@ -39,7 +39,7 @@ public sealed class MyCustomProvider : IAIProvider
 |---|---|
 | `Messages` | ロールを含む会話のメッセージ。 |
 | `Settings` | モデルを含む、完全に解決されたプロファイルの設定。 |
-| `Intent` | リクエストを開始した SDK のワークフロー。 |
+| `Intent` | リクエストを開始した SDK のワークフロー。[インテント](intents.md)を参照してください。 |
 | `ResponseFormat` | テキストと JSON のどちらの出力が要求されているか。 |
 | `UserContext` | 呼び出し元のユーザー、またはバックグラウンド処理の場合はシステムユーザー。 |
 

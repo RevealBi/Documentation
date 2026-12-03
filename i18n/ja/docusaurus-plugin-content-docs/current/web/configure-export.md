@@ -14,6 +14,7 @@
 - ChromiumExecutablePath - Chromium 実行可能ファイルがサーバーに予めインストールされているパス。
 - MaxConcurrentExportingThreads - エクスポートに使用される最大同時スレッド数。
 - ExportingTimeout - エクスポート操作のタイムアウト期間 (ミリ秒単位)。デフォルト値は 30000 ms。指定されたタイムアウト期間内にエクスポート操作が終了しない場合、エクスポート操作は失敗します。
+- MaxConcurrentImageDownloads - サーバーのエクスポートで、データ グリッドの画像列のために同時にダウンロードされる画像の数。サーバーで実行中のすべてのエクスポートの合計で数えます。デフォルト値は 4 です。[エクスポートでの画像列](server-export.md#image-columns-in-exports)を参照してください。
 
 Playwright と Chromium をサーバーに手動でインストールするには、[Playwright CLI](https://playwright.dev/dotnet/docs/cli) を使用します。
 
@@ -75,6 +76,12 @@ mvn exec:java -e -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="inst
 ```bash
 sudo apt-get install -y --allow-unauthenticated libc6-dev
 sudo apt-get install -y --allow-unauthenticated libx11-dev
+```
+
+Excel エクスポートには、Linux で `libfontconfig1` パッケージも必要です。これはすべてのサーバー SDK に適用されます (ASP.NET と Node.js を含みます)。Excel エクスポートを実行する各サーバーにインストールしてください。PDF、画像、PowerPoint にエクスポートしない場合も同様です。インストールしないと、Excel エクスポートは HTTP 500 エラーで失敗します。
+
+```bash
+sudo apt-get install -y libfontconfig1
 ```
 
 ### ExportTool の手動セットアップ

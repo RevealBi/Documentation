@@ -3,7 +3,7 @@ import TabItem from '@theme/TabItem';
 
 # AI エージェント スキル
 
-Reveal SDK には、Claude Code、GitHub Copilot、Cursor などの AI コーディング アシスタントに Reveal を使用した開発方法を教える[エージェント スキル](https://agentskills.io) が付属しています。スキルは、指示、リファレンス ページ、スターター コードをまとめたフォルダーで、アシスタントはリクエストに必要な場合にのみそれを読み込みます。スキルをインストールすると、アシスタントは Web を検索して API を推測するのではなく、厳選された Reveal のガイダンスに基づいて作業します。
+Reveal SDK には、Claude Code、GitHub Copilot、Cursor、Codex などの AI コーディング アシスタントに Reveal を使用した開発方法を教える[エージェント スキル](https://agentskills.io) が付属しています。スキルは、指示、リファレンス ページ、スターター コードをまとめたフォルダーで、アシスタントはリクエストに必要な場合にのみそれを読み込みます。スキルをインストールすると、アシスタントは Web を検索して API を推測するのではなく、厳選された Reveal のガイダンスに基づいて作業します。
 
 スキルは 2 つあります。
 
@@ -95,7 +95,7 @@ Claude Code 内で次のコマンドを実行します。
 | --- | --- |
 | `.claude/skills/<skill-name>/` | Claude Code、GitHub Copilot、Cursor |
 | `.github/skills/<skill-name>/` | GitHub Copilot |
-| `.agents/skills/<skill-name>/` | GitHub Copilot、Cursor |
+| `.agents/skills/<skill-name>/` | GitHub Copilot、Cursor、Codex |
 
 プロジェクトに関わる全員がスキルを使用できるように、フォルダーをコミットしてください。
 
@@ -131,7 +131,7 @@ Claude Code 内で次のコマンドを実行します。
 
 さまざまなアプリで、`reveal-embed` スキルを使用した場合と使用しない場合の両方で、同じ埋め込みタスクを実行しました。各実行は、ブラウザー チェック、セキュリティ プローブ、静的コード チェック、LLM 判定など、複数の指標で評価しました。
 
-| | スキルなし | スキルあり |
+| 指標 | スキルなし | スキルあり |
 | --- | --- | --- |
 | **品質** | | |
 | 判定スコア | 21/30 (70%) | **28/30 (93%)** |
