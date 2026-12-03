@@ -123,6 +123,10 @@
     "message": "ツールチップ",
     "description": "The label for the doc item 'Tooltips' in sidebar 'webSidebar', linking to the doc web/tooltips"
   },
+  "sidebar.webSidebar.doc.Version Support": {
+    "message": "バージョン サポート",
+    "description": "The label for the doc item 'Version Support' in sidebar 'webSidebar', linking to the doc web/version-support"
+  },
   "sidebar.webSidebar.doc.Known Issues": {
     "message": "既知の問題",
     "description": "The label for the doc item 'Known Issues' in sidebar 'webSidebar', linking to the doc web/known-issues"
