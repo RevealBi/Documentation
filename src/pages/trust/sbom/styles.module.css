@@ -29,6 +29,10 @@
   line-height: 1.55;
 }
 
+.header p + p {
+  margin-top: 0.75rem;
+}
+
 .formatBadge {
   display: inline-flex;
   align-items: center;
