@@ -4,9 +4,15 @@
 //
 //   node generate.mjs --product reveal-server --platform node --version 2.2.1 --out out
 //
-// Output:
+// Output, written only after every requested platform has been generated and checked:
 //   <out>/site/<catalog-relative path>   files to publish next to catalog.json
+//   <out>/site/files/...                 with the docs layout, every SBOM document as a file;
+//                                        the release staging directory for the OSV scan,
+//                                        apply-vex.mjs, and rebuild-bundles.ps1
 //   <out>/entries/<entry id>.json        catalog entries for merge-catalog.mjs
+//
+// The documents carry no VEX statements. See README.md for the assessment steps that must
+// follow before publication.
 import {createHash} from 'node:crypto';
 import {mkdir, rm, writeFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -22,11 +28,19 @@ import {
   mergeProperties,
   promoteDirectDependency,
   prune,
+  removeExternalReferences,
   rewriteRefs,
   synthesizeRoot,
 } from './lib/cyclonedx.mjs';
-import {distributionUrl, engineComponent, packagePurl, resolvePackages, scanEmbedded} from './lib/ecosystems.mjs';
-import {assertRtmVersion, fill, loadConfig, parseArgs, platformConfig, requireArg, sha256, writeJson} from './lib/util.mjs';
+import {
+  distributionUrl,
+  engineComponent,
+  packagePurl,
+  readPackageSbom,
+  resolvePackages,
+  scanEmbedded,
+} from './lib/ecosystems.mjs';
+import {assertRtmVersion, fill, loadConfig, parseArgs, platformConfig, requireArg, sha256} from './lib/util.mjs';
 
 const CDX_MEDIA_TYPE = 'application/vnd.cyclonedx+json';
 const MANIFEST_SCHEMA_URL = 'https://help.revealbi.io/sbom/bundle-manifest.schema.json';
@@ -110,7 +124,12 @@ async function generateDocument(context, document) {
   console.log(`\n[${document.fileName}] resolving ${document.packages.join(', ')} ${version}`);
 
   let bom = await resolvePackages({config, platform, packages: document.packages, version, workDir, document});
-  if (document.root) {
+  const packageSbom = await readPackageSbom({config, platform, document, version, workDir});
+  if (packageSbom) {
+    // The SBOM shipped in the package describes the package itself, so its root is kept.
+    bom = packageSbom;
+    await enrichPromotedRoot(bom, bom.metadata.component, {config, platform, document, version});
+  } else if (document.root) {
     synthesizeRoot(bom, syntheticRoot({config, platform, document, version}));
   } else {
     if (document.packages.length !== 1) throw new Error(`${document.fileName}: a document without 'root' must list one package.`);
@@ -134,11 +153,22 @@ async function generateDocument(context, document) {
     mergeEmbedded(bom, scan, {engineComponent: engine});
   }
 
+  // The matched URLs are not logged: workflow logs of this repository are public.
+  const nonPublicLink = new RegExp(config.nonPublicLinkPattern);
+  const removedLinks = removeExternalReferences(bom, nonPublicLink);
+  if (removedLinks > 0) console.log(`  removed ${removedLinks} external reference(s) to a non-public repository`);
+
   const removed = prune(bom);
+  if (removed > 0 && packageSbom) {
+    throw new Error(`${document.fileName}: the SBOM shipped in the package lists ${removed} component(s) that its dependency graph does not reach from the root.`);
+  }
   if (removed > 0) console.log(`  pruned ${removed} components not reachable from the root`);
   bom = finalize(bom, {specVersion: config.format.version});
 
   const text = `${JSON.stringify(bom, null, 2)}\n`;
+  if (nonPublicLink.test(text)) {
+    throw new Error(`${document.fileName}: a link to a non-public repository remains outside externalReferences.`);
+  }
   const {errors, warnings} = await checkSbom(text, {
     label: document.fileName,
     formatVersion: config.format.version,
@@ -217,12 +247,22 @@ async function generatePlatform(options, config, productKey, platformKey) {
 
   const context = {config, platform, productKey, platformKey, version, workRoot: path.join(out, '.work'), keepWork: options.keepWork};
   const results = await mapWithConcurrency(documents, options.concurrency, (document) => generateDocument(context, document));
+  const siteFile = (relativePath, bytes) => ({target: path.join(out, 'site', ...relativePath.split('/')), bytes});
+  const writes = [];
 
   let fileName;
   let bytes;
   if (platform.artifactType === 'bundle') {
     fileName = fill(platform.bundle.fileName, {version});
     bytes = buildBundle({config, product, platform, platformKey, version, id, results});
+    // static/sbom keeps each bundled document as a file too. apply-vex.mjs adds the VEX
+    // statements to these copies, and rebuild-bundles.ps1 rebuilds the ZIP from them.
+    if (layout === 'docs') {
+      for (const result of results) {
+        const looseName = `${result.document.folder ? `${result.document.folder}/` : ''}${result.document.fileName}`;
+        writes.push(siteFile(artifactPath(layout, {productKey, platformKey, version, artifactType: 'file', fileName: looseName}), result.bytes));
+      }
+    }
   } else {
     if (results.length !== 1) throw new Error(`${id}: a 'file' artifact must contain exactly one document.`);
     fileName = results[0].document.fileName;
@@ -230,9 +270,7 @@ async function generatePlatform(options, config, productKey, platformKey) {
   }
 
   const relativePath = artifactPath(layout, {productKey, platformKey, version, artifactType: platform.artifactType, fileName});
-  const target = path.join(out, 'site', ...relativePath.split('/'));
-  await mkdir(path.dirname(target), {recursive: true});
-  await writeFile(target, bytes);
+  writes.push(siteFile(relativePath, bytes));
 
   const counts = {
     version,
@@ -252,8 +290,8 @@ async function generatePlatform(options, config, productKey, platformKey) {
     mediaType: platform.artifactType === 'bundle' ? 'application/zip' : CDX_MEDIA_TYPE,
     sha256: sha256(bytes),
   };
-  await writeJson(path.join(out, 'entries', `${id}.json`), entry);
-  console.log(`\n${id} -> ${relativePath} (${bytes.length} bytes, sha256 ${entry.sha256})`);
+  writes.push({target: path.join(out, 'entries', `${id}.json`), bytes: Buffer.from(`${JSON.stringify(entry, null, 2)}\n`)});
+  return {writes, summary: `${id} -> ${relativePath} (${bytes.length} bytes, sha256 ${entry.sha256})`};
 }
 
 async function main() {
@@ -271,8 +309,18 @@ async function main() {
     concurrency: Number(args.concurrency ?? 3),
     keepWork: Boolean(args.keepWork),
   };
+  const generated = [];
   for (const platformKey of platformKeys) {
-    await generatePlatform(options, config, productKey, platformKey);
+    generated.push(await generatePlatform(options, config, productKey, platformKey));
+  }
+  // Nothing is written until every platform has been generated and checked, so a failed run
+  // leaves no partial release in --out.
+  for (const {writes, summary} of generated) {
+    for (const {target, bytes} of writes) {
+      await mkdir(path.dirname(target), {recursive: true});
+      await writeFile(target, bytes);
+    }
+    console.log(`\n${summary}`);
   }
 }
 

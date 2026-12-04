@@ -6,6 +6,8 @@
 //   - a ZIP bundle's manifest.json fails static/sbom/bundle-manifest.schema.json, lists a file
 //     that is missing or has a different SHA-256, or the ZIP contains SBOMs it does not list
 //   - an SBOM is not valid CycloneDX, or its dependency graph references missing components
+//   - an SBOM has no VEX assessment from apply-vex.mjs, unless --allow-pending-vex is passed
+//     (only for freshly generated SBOMs that have not been assessed yet)
 //
 //   node validate.mjs --catalog ../../static/sbom/catalog.json
 //   node validate.mjs --catalog out/site/catalog.json --ids reveal-server-2.2.2-node
@@ -36,7 +38,7 @@ function resolveDownload(downloadUrl, base) {
 }
 
 async function validateBundle(entry, bytes, context) {
-  const {errors, warnings, validators, catalog, config} = context;
+  const {errors, warnings, validators, catalog, config, requireVex} = context;
   const label = entry.id;
   let files;
   try {
@@ -81,6 +83,7 @@ async function validateBundle(entry, bytes, context) {
       formatVersion: catalog.format.version,
       expectedVersion: entry.packageVersion,
       revealPatterns: config.revealComponentPatterns,
+      requireVex,
     });
     errors.push(...result.errors);
     warnings.push(...result.warnings);
@@ -92,7 +95,8 @@ async function validateBundle(entry, bytes, context) {
 }
 
 async function main() {
-  const args = parseArgs(process.argv.slice(2), {boolean: ['strict', 'skipDownloads']});
+  const args = parseArgs(process.argv.slice(2), {boolean: ['strict', 'skipDownloads', 'allowPendingVex']});
+  const requireVex = !args.allowPendingVex;
   const config = await loadConfig();
   const catalogLocation = args.catalog ?? path.join(REPO_ROOT, 'static', 'sbom', 'catalog.json');
   const base = args.baseUrl ?? (isUrl(catalogLocation) ? catalogLocation : path.resolve(catalogLocation));
@@ -103,6 +107,7 @@ async function main() {
   const validators = await loadSchemaValidators();
   const catalog = JSON.parse((await readSource(catalogLocation)).toString('utf8'));
   console.log(`Catalog: ${catalogLocation} (${catalog.entries?.length ?? 0} entries)`);
+  if (!requireVex) console.log('VEX assessments are not required (--allow-pending-vex).');
 
   if (!validators.catalog(catalog)) {
     errors.push(`catalog.json fails catalog.schema.json: ${formatAjvErrors(validators.catalog.errors)}`);
@@ -114,7 +119,7 @@ async function main() {
     for (const id of onlyIds) if (!known.has(id)) errors.push(`--ids names '${id}', which is not in the catalog.`);
   }
 
-  const context = {errors, warnings, validators, catalog, config};
+  const context = {errors, warnings, validators, catalog, config, requireVex};
   const rows = [];
   if (errors.length === 0 && !args.skipDownloads) {
     for (const entry of catalog.entries) {
@@ -139,6 +144,7 @@ async function main() {
               formatVersion: catalog.format.version,
               expectedVersion: entry.packageVersion,
               revealPatterns: config.revealComponentPatterns,
+              requireVex,
             }).then((result) => {
               errors.push(...result.errors);
               warnings.push(...result.warnings);
@@ -160,6 +166,7 @@ async function main() {
       '',
       `Catalog: \`${catalogLocation}\``,
       '',
+      ...(requireVex ? [] : ['VEX assessments not required (`--allow-pending-vex`).', '']),
       '| Entry | SBOM documents | Bytes |',
       '| --- | ---: | ---: |',
       ...rows.map((row) => `| ${row.id} | ${row.documents} | ${row.bytes} |`),

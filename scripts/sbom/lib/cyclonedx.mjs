@@ -162,6 +162,20 @@ export function addTools(bom, tools) {
   }
 }
 
+/** Removes external references whose URL matches the expression. Returns how many were removed. */
+export function removeExternalReferences(bom, expression) {
+  let removed = 0;
+  const roots = [bom.metadata?.component, ...(bom.components ?? [])].filter(Boolean);
+  for (const component of walkComponents(roots)) {
+    if (!component.externalReferences) continue;
+    const kept = component.externalReferences.filter((reference) => !expression.test(reference.url ?? ''));
+    removed += component.externalReferences.length - kept.length;
+    if (kept.length > 0) component.externalReferences = kept;
+    else delete component.externalReferences;
+  }
+  return removed;
+}
+
 /** Drops components and dependency entries that are not reachable from the root. */
 export function prune(bom) {
   const rootRef = bom.metadata.component['bom-ref'];

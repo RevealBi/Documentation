@@ -22,7 +22,7 @@ export function formatAjvErrors(errors = []) {
   return errors.map((error) => `${error.instancePath || '/'} ${error.message}`).join('; ');
 }
 
-function cyclonedxValidator(specVersion) {
+export function cyclonedxValidator(specVersion) {
   if (!Object.values(Spec.Version).includes(specVersion)) {
     throw new Error(`CycloneDX spec version '${specVersion}' is not supported by the validator.`);
   }
@@ -37,11 +37,30 @@ function* walk(components = []) {
   }
 }
 
+// Written to metadata.properties by apply-vex.mjs after the reviewed VEX decisions are applied.
+const VEX_MANAGED = 'reveal:vex:managed';
+const VEX_RESULT = 'reveal:vex:result';
+const VEX_STATEMENT_COUNT = 'reveal:vex:statement-count';
+
+function checkVex(bom, fail) {
+  const properties = new Map((bom.metadata?.properties ?? []).map((property) => [property.name, property.value]));
+  const managed = (bom.vulnerabilities ?? []).filter((vulnerability) =>
+    (vulnerability.properties ?? []).some((property) => property.name === VEX_MANAGED && property.value === 'true'),
+  ).length;
+  const expected = managed > 0 ? 'vex_statements_included' : 'no_known_vulnerabilities_detected';
+  if (!properties.has(VEX_RESULT)) {
+    fail(`has no VEX assessment (${VEX_RESULT}). Run the OSV scan and apply-vex.mjs before publishing; see scripts/sbom/README.md.`);
+  } else if (properties.get(VEX_RESULT) !== expected || properties.get(VEX_STATEMENT_COUNT) !== String(managed)) {
+    fail(`declares ${VEX_RESULT}=${properties.get(VEX_RESULT)} and ${properties.get(VEX_STATEMENT_COUNT)} statement(s), but contains ${managed} managed VEX statement(s).`);
+  }
+}
+
 /**
  * Validates one CycloneDX JSON document: schema validity, the declared format version, the
- * root component version, bom-ref uniqueness, and that every dependency edge resolves.
+ * root component version, bom-ref uniqueness, and that every dependency edge resolves. With
+ * requireVex, the document must also carry the VEX assessment that apply-vex.mjs records.
  */
-export async function checkSbom(text, {label, formatVersion, expectedVersion, revealPatterns = []}) {
+export async function checkSbom(text, {label, formatVersion, expectedVersion, revealPatterns = [], requireVex = false}) {
   const errors = [];
   const warnings = [];
   const fail = (message) => errors.push(`${label}: ${message}`);
@@ -95,9 +114,10 @@ export async function checkSbom(text, {label, formatVersion, expectedVersion, re
     }
   }
   if (!seenEntries.has(root['bom-ref'])) fail('the root component has no dependency entry.');
+  if (requireVex) checkVex(bom, fail);
 
   // Third-party prerelease dependencies are legitimate. A prerelease Reveal-owned component
-  // usually means a preview build leaked into an RTM package, so it is surfaced for review.
+  // usually means a preview build is part of an RTM package, so it is surfaced for review.
   const expressions = revealPatterns.map((pattern) => new RegExp(pattern));
   for (const component of walk(bom.components)) {
     const purl = component.purl ?? '';

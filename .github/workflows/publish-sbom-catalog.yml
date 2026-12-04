@@ -1,18 +1,20 @@
 name: Publish SBOM Catalog
 
 # Generates CycloneDX SBOMs from RTM packages that are already published to NuGet, Maven,
-# and npm, validates them, and publishes them to the Trust Center catalog.
+# and npm, validates them, and stages them for the Trust Center catalog. The SBOMs have no
+# VEX statements yet: the OSV scan and the reviewed VEX assessment (scripts/sbom/README.md)
+# must be applied before they can be merged.
 #
 # Targets:
 #   dry-run  generate and validate only; download the result from the run's artifacts
-#   docs-pr  open a pull request that adds the files to static/sbom (interim, until the
-#            public SBOM storage exists)
-#   storage  upload to the public SBOM storage; catalog.json is replaced last
+#   docs-pr  open a draft pull request that adds the files to static/sbom. Its SBOM
+#            validation check fails until the VEX assessment has been applied.
+#   storage  placeholder until the public SBOM storage exists; the plan job rejects it
 #
 # Release pipelines trigger it with a repository_dispatch event, for example:
 #   gh api repos/RevealBi/Documentation/dispatches -f event_type=rtm-packages-published \
 #     -F 'client_payload[product]=reveal-server' -F 'client_payload[version]=2.2.2'
-# See tools/sbom/README.md.
+# See scripts/sbom/README.md.
 
 on:
   workflow_dispatch:
@@ -45,7 +47,6 @@ on:
         options:
           - dry-run
           - docs-pr
-          - storage
       allow_replace:
         description: Replace an entry that is already published for the same product, platform, and version
         type: boolean
@@ -70,6 +71,7 @@ jobs:
       matrix: ${{ steps.plan.outputs.matrix }}
       product: ${{ steps.plan.outputs.product }}
       version: ${{ steps.plan.outputs.version }}
+      release_dir: ${{ steps.plan.outputs.release_dir }}
       target: ${{ steps.plan.outputs.target }}
       allow_replace: ${{ steps.plan.outputs.allow_replace }}
     steps:
@@ -86,7 +88,7 @@ jobs:
       # sbom.config.json before any later job uses them.
       - name: Validate inputs and build the matrix
         id: plan
-        working-directory: tools/sbom
+        working-directory: scripts/sbom
         env:
           PRODUCT: ${{ inputs.product || github.event.client_payload.product }}
           PLATFORM: ${{ inputs.platform || github.event.client_payload.platform || 'all' }}
@@ -94,12 +96,21 @@ jobs:
           TARGET: ${{ inputs.target || github.event.client_payload.target || 'docs-pr' }}
           ALLOW_REPLACE: ${{ inputs.allow_replace || github.event.client_payload.allow_replace || 'false' }}
         run: |
-          case "$TARGET" in dry-run|docs-pr|storage) ;; *) echo "::error::Unknown target '$TARGET'."; exit 1 ;; esac
+          case "$TARGET" in
+            dry-run|docs-pr) ;;
+            # The publish-storage job below is kept as a placeholder. Accept this target in
+            # the change that configures the storage location, not before.
+            storage) echo "::error::The storage target is not available until the public SBOM storage exists. Use dry-run or docs-pr."; exit 1 ;;
+            *) echo "::error::Unknown target '$TARGET'."; exit 1 ;;
+          esac
           case "$ALLOW_REPLACE" in true|false) ;; *) echo "::error::allow_replace must be true or false."; exit 1 ;; esac
           node plan.mjs --product "$PRODUCT" --platform "$PLATFORM" --version "$VERSION"
+          # Release-specific assessment records live in scripts/sbom/releases/<release_dir>.
+          case "$PRODUCT" in reveal-ai) release_dir="ai-$VERSION" ;; *) release_dir="$VERSION" ;; esac
           {
             echo "product=$PRODUCT"
             echo "version=$VERSION"
+            echo "release_dir=$release_dir"
             echo "target=$TARGET"
             echo "allow_replace=$ALLOW_REPLACE"
           } >> "$GITHUB_OUTPUT"
@@ -114,7 +125,7 @@ jobs:
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     defaults:
       run:
-        working-directory: tools/sbom
+        working-directory: scripts/sbom
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -124,7 +135,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: tools/sbom/package-lock.json
+          cache-dependency-path: scripts/sbom/package-lock.json
 
       - name: Install SBOM tools
         run: npm ci
@@ -182,7 +193,7 @@ jobs:
       changed_ids: ${{ steps.merge.outputs.changed_ids }}
     defaults:
       run:
-        working-directory: tools/sbom
+        working-directory: scripts/sbom
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -192,7 +203,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: tools/sbom/package-lock.json
+          cache-dependency-path: scripts/sbom/package-lock.json
 
       - name: Install SBOM tools
         run: npm ci
@@ -237,11 +248,12 @@ jobs:
             "${extra[@]}"
           echo "changed_ids=$(cat "$RUNNER_TEMP/sbom/changed-ids.txt")" >> "$GITHUB_OUTPUT"
 
+      # The new SBOMs have not been through the VEX assessment yet. Every other check applies.
       - name: Validate SBOMs, bundles, and catalog
         if: steps.merge.outputs.changed_ids != ''
         env:
           CHANGED_IDS: ${{ steps.merge.outputs.changed_ids }}
-        run: node validate.mjs --catalog "$RUNNER_TEMP/sbom/site/catalog.json" --ids "$CHANGED_IDS"
+        run: node validate.mjs --catalog "$RUNNER_TEMP/sbom/site/catalog.json" --ids "$CHANGED_IDS" --allow-pending-vex
 
       - name: Upload release
         uses: actions/upload-artifact@v4
@@ -264,16 +276,27 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+    env:
+      BRANCH: sbom/${{ needs.plan.outputs.product }}-${{ needs.plan.outputs.version }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      # create-pull-request resets an existing branch to the generated files, which would
+      # discard the VEX assessment commits pushed to it.
+      - name: Check that the release has no open SBOM branch
+        run: |
+          if git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null; then
+            echo "::error::Branch $BRANCH already exists. Merge or close its pull request and delete the branch first."
+            exit 1
+          fi
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: tools/sbom/package-lock.json
+          cache-dependency-path: scripts/sbom/package-lock.json
 
       - name: Download release
         uses: actions/download-artifact@v4
@@ -285,22 +308,25 @@ jobs:
         run: cp -R "$RUNNER_TEMP/release/site/." static/sbom/
 
       - name: Validate the documentation catalog
-        working-directory: tools/sbom
+        working-directory: scripts/sbom
         run: |
           npm ci
-          node validate.mjs --catalog ../../static/sbom/catalog.json
+          node validate.mjs --catalog ../../static/sbom/catalog.json --allow-pending-vex
 
+      # The pull request is a draft, and the Validate SBOM Catalog check on it fails until
+      # the reviewed VEX assessment has been applied to every new SBOM.
       # Pull requests opened with GITHUB_TOKEN do not trigger other workflows. Provide an
       # SBOM_PR_TOKEN secret (fine-grained PAT or GitHub App token) to run PR checks on them.
-      - name: Open pull request
+      - name: Open draft pull request
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ secrets.SBOM_PR_TOKEN || github.token }}
           base: master
-          branch: sbom/${{ needs.plan.outputs.product }}-${{ needs.plan.outputs.version }}
+          branch: ${{ env.BRANCH }}
           add-paths: static/sbom
           commit-message: Publish ${{ needs.plan.outputs.product }} ${{ needs.plan.outputs.version }} SBOMs
           title: Publish ${{ needs.plan.outputs.product }} ${{ needs.plan.outputs.version }} SBOMs
+          draft: true
           body: |
             Adds CycloneDX SBOMs generated from the published RTM packages to the Trust Center catalog.
 
@@ -309,8 +335,20 @@ jobs:
             - Catalog entries: `${{ needs.assemble.outputs.changed_ids }}`
 
             Generated and validated by [run ${{ github.run_id }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
+
+            **The SBOMs have no VEX statements yet.** The Validate SBOM Catalog check fails until the reviewed assessment is applied. Follow `scripts/sbom/README.md`:
+
+            - [ ] Download the release staging directory (kept for 30 days): `gh run download ${{ github.run_id }} --repo ${{ github.repository }} --name sbom-release --dir sbom-release`
+            - [ ] Scan `sbom-release/site/files` with OSV-Scanner, using offline databases and `--no-resolve`
+            - [ ] Record every decision in `scripts/sbom/releases/${{ needs.plan.outputs.release_dir }}/vex-assessments.json` and get release-owner approval
+            - [ ] `node scripts/sbom/apply-vex.mjs --scan <osv-results.json> --assessments scripts/sbom/releases/${{ needs.plan.outputs.release_dir }}/vex-assessments.json --sbom-root sbom-release/site/files`
+            - [ ] Copy `sbom-release/site/files` over `static/sbom/files`, then run `./scripts/sbom/rebuild-bundles.ps1`
+            - [ ] `cd scripts/sbom && npm ci && npm run validate:docs`, push to this branch, and mark the pull request ready for review
           delete-branch: true
 
+  # Placeholder until the public SBOM storage exists. The plan job rejects target=storage,
+  # so this job cannot run. It also publishes without the VEX assessment, which must be
+  # added before the target is enabled.
   publish-storage:
     name: Publish to SBOM storage
     needs: [plan, assemble]
@@ -341,10 +379,10 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: tools/sbom/package-lock.json
+          cache-dependency-path: scripts/sbom/package-lock.json
 
       - name: Install SBOM tools
-        working-directory: tools/sbom
+        working-directory: scripts/sbom
         run: npm ci
 
       - name: Download release
@@ -393,7 +431,7 @@ jobs:
           done < <(find . -type f ! -name catalog.json | sort)
 
       - name: Verify the uploaded files are publicly reachable
-        working-directory: tools/sbom
+        working-directory: scripts/sbom
         run: node validate.mjs --catalog "$RUNNER_TEMP/release/site/catalog.json" --base-url "$SBOM_CATALOG_URL" --ids "$CHANGED_IDS"
 
       - name: Back up the current catalog
@@ -412,7 +450,7 @@ jobs:
 
       # A CDN may serve the previous catalog for up to its max-age, so retry for a few minutes.
       - name: Verify the published catalog
-        working-directory: tools/sbom
+        working-directory: scripts/sbom
         run: |
           for attempt in 1 2 3 4 5 6 7 8; do
             if node validate.mjs --catalog "$SBOM_CATALOG_URL" --ids "$CHANGED_IDS"; then exit 0; fi

@@ -6,7 +6,7 @@ on:
       - master
     paths:
       - static/sbom/**
-      - tools/sbom/**
+      - scripts/sbom/**
       - .github/workflows/*sbom*.yml
   # Weekly check that the public catalog and every file it lists are still reachable and intact.
   schedule:
@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: tools/sbom
+        working-directory: scripts/sbom
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -37,7 +37,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: tools/sbom/package-lock.json
+          cache-dependency-path: scripts/sbom/package-lock.json
 
       - name: Install SBOM tools
         run: npm ci

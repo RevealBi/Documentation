@@ -2,11 +2,12 @@
 // wrapper project and running the ecosystem's CycloneDX tool against it. Nothing here reads
 // local build output: every package, JAR, tarball, and engine binary comes from its public
 // registry or download site, so the SBOM describes exactly what customers install.
-import {cp, mkdir, readdir, rename, rm, writeFile} from 'node:fs/promises';
+import {cp, mkdir, readFile, readdir, rename, rm, writeFile} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import path from 'node:path';
 import {gunzipSync} from 'node:zlib';
 import {unzipSync} from 'fflate';
+import {cyclonedxValidator, formatAjvErrors} from './checks.mjs';
 import {rewriteRefs} from './cyclonedx.mjs';
 import {TOOL_DIR, download, hashFile, readJson, run} from './util.mjs';
 
@@ -197,6 +198,64 @@ async function resolveNpm({config, packages, version, workDir, document}) {
   return bom;
 }
 
+// File names that look like an SBOM, used to notice one that packageSbom.path does not name.
+const SBOM_FILE_PATTERN = /(\.cdx\.(json|xml)|\.spdx(\.json)?|(^|[/._-])s?bom\.(json|xml))$/i;
+
+/**
+ * Returns the CycloneDX SBOM shipped inside the published npm package when the document's
+ * `packageSbom.path` names one that exists, or null to keep the cyclonedx-npm result. A
+ * bundled package inlines its dependencies, so only an SBOM written by its build lists them.
+ */
+export async function readPackageSbom({config, platform, document, version, workDir}) {
+  if (!document.packageSbom) return null;
+  if (platform.ecosystem !== 'npm' || document.root || document.packages.length !== 1) {
+    throw new Error(`${document.fileName}: packageSbom needs a single npm package and no 'root'.`);
+  }
+  const packageName = document.packages[0];
+  const installed = path.join(workDir, 'node_modules', ...packageName.split('/'));
+  const files = (await readdir(installed, {recursive: true}))
+    .map((file) => String(file).split(path.sep).join('/'))
+    .filter((file) => !file.split('/').includes('node_modules'));
+  const wanted = document.packageSbom.path?.replace(/^\.?\//, '') || null;
+
+  if (!wanted || !files.includes(wanted)) {
+    const candidates = files.filter((file) => SBOM_FILE_PATTERN.test(file));
+    if (candidates.length > 0) {
+      throw new Error(
+        `${packageName} ${version} contains ${candidates.join(', ')}, which looks like an SBOM, but packageSbom.path is ${wanted ? `'${wanted}'` : 'not set'}. Set packageSbom.path in sbom.config.json.`,
+      );
+    }
+    console.log(`  ${packageName} ${version} ships no SBOM${wanted ? ` at ${wanted}` : ''}; using cyclonedx-npm`);
+    return null;
+  }
+
+  const label = `${packageName} ${version}: ${wanted}`;
+  const text = await readFile(path.join(installed, ...wanted.split('/')), 'utf8');
+  let bom;
+  try {
+    bom = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${label} is not valid JSON (${error.message}).`);
+  }
+  if (bom.bomFormat !== 'CycloneDX' || bom.specVersion !== config.format.version) {
+    throw new Error(`${label} is ${bom.bomFormat} ${bom.specVersion}; expected CycloneDX ${config.format.version}.`);
+  }
+  const schemaErrors = await cyclonedxValidator(bom.specVersion).validate(text);
+  if (schemaErrors) {
+    throw new Error(`${label} is not valid CycloneDX ${bom.specVersion}: ${formatAjvErrors(schemaErrors).slice(0, 1500)}`);
+  }
+  const root = bom.metadata?.component;
+  const expectedPurl = packagePurl('npm', packageName, version);
+  if ((root?.purl ?? '').split('?')[0] !== expectedPurl) {
+    throw new Error(`${label} describes '${root?.purl ?? root?.name}', not ${expectedPurl}.`);
+  }
+  if (!root['bom-ref']) throw new Error(`${label} has no bom-ref on metadata.component.`);
+  bom.components ??= [];
+  bom.dependencies ??= [];
+  console.log(`  using the SBOM shipped in the package (${wanted}, ${bom.components.length} components)`);
+  return bom;
+}
+
 export async function resolvePackages(options) {
   await rm(options.workDir, {recursive: true, force: true});
   await mkdir(options.workDir, {recursive: true});
@@ -281,7 +340,7 @@ export async function scanEmbedded({config, platform, embedded, rootPackage, ver
     const files = await readdir(payloadDir, {recursive: true});
     if (!files.some((file) => String(file).endsWith('.deps.json'))) {
       console.warn(
-        `  warning: ${rootPackage} ${version} ships .NET assemblies without a *.deps.json; embedded components are identified from assembly metadata, not NuGet package ids. Include the deps.json in the published package to fix this.`,
+        `  warning: ${rootPackage} ${version} ships .NET assemblies without a *.deps.json; embedded components are identified from assembly metadata, not NuGet package ids. Review this SBOM by hand.`,
       );
     }
   }

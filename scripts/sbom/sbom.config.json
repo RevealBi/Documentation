@@ -22,6 +22,8 @@
     "^pkg:npm/reveal-sdk",
     "^pkg:generic/Reveal"
   ],
+  "$comment-nonPublicLinkPattern": "Package metadata (for example a NuGet repository URL) can link to a Reveal repository outside the public RevealBi organization. External references that match are removed, and generation fails if a match remains anywhere in a document. Keep in sync with check-public-links.mjs.",
+  "nonPublicLinkPattern": "github\\.com/(?!RevealBi/)[A-Za-z0-9-]+/Reveal[\\w.-]*",
   "products": {
     "reveal-server": {
       "name": "Reveal Server",
@@ -32,10 +34,10 @@
           "ecosystem": "nuget",
           "targetFramework": "net8.0",
           "artifactType": "bundle",
-          "contentsLabel": "ASP.NET SDK, data package, all-connectors aggregate, and {connectorCount} connectors",
+          "contentsLabel": "ASP.NET SDK, Data, {connectorCount} connectors, Redis cache, and all-connectors aggregate",
           "bundle": {
             "fileName": "reveal-server-dotnet-{version}-sbom.zip",
-            "description": "ASP.NET and data packages, an all-connectors aggregate, and one SBOM for each optional data connector package.",
+            "description": "ASP.NET and data packages, the Redis cache package, an all-connectors aggregate, and one SBOM for each optional data connector package.",
             "readme": [
               "Reveal Server .NET SDK SBOM bundle",
               "Package version: {version}",
@@ -57,10 +59,17 @@
               "documentation": "https://help.revealbi.io/web/install-server-sdk/#aspnet"
             },
             {
-              "kind": "package",
+              "kind": "base",
               "packages": ["Reveal.Sdk.Data"],
               "fileName": "Reveal.Sdk.Data-{version}.cdx.json",
               "documentation": "https://help.revealbi.io/web/datasources/#supported-data-sources"
+            },
+            {
+              "kind": "package",
+              "folder": "packages",
+              "packages": ["Reveal.Sdk.Cache.Redis"],
+              "fileName": "Reveal.Sdk.Cache.Redis-{version}.cdx.json",
+              "documentation": "https://help.revealbi.io/web/caching/#redis-cache"
             },
             {
               "kind": "aggregate",
@@ -85,23 +94,35 @@
                 "Reveal.Sdk.Data.Amazon.Redshift",
                 "Reveal.Sdk.Data.Amazon.S3",
                 "Reveal.Sdk.Data.AzureCosmosDB",
+                "Reveal.Sdk.Data.Box",
                 "Reveal.Sdk.Data.ClickHouse",
                 "Reveal.Sdk.Data.Cube",
                 "Reveal.Sdk.Data.Databricks",
+                "Reveal.Sdk.Data.Dropbox",
                 "Reveal.Sdk.Data.DuckDB",
                 "Reveal.Sdk.Data.Elasticsearch",
+                "Reveal.Sdk.Data.Google.Analytics4",
                 "Reveal.Sdk.Data.Google.BigQuery",
                 "Reveal.Sdk.Data.Google.Drive",
+                "Reveal.Sdk.Data.Google.SearchConsole",
+                "Reveal.Sdk.Data.HubSpot",
                 "Reveal.Sdk.Data.MariaDB",
+                "Reveal.Sdk.Data.Marketo",
                 "Reveal.Sdk.Data.Microsoft.AnalysisServices",
+                "Reveal.Sdk.Data.Microsoft.Dynamics",
+                "Reveal.Sdk.Data.Microsoft.OneDrive",
+                "Reveal.Sdk.Data.Microsoft.ReportingServices",
+                "Reveal.Sdk.Data.Microsoft.SharePoint",
                 "Reveal.Sdk.Data.Microsoft.SqlServer",
                 "Reveal.Sdk.Data.Microsoft.SynapseAnalytics",
                 "Reveal.Sdk.Data.MongoDB",
                 "Reveal.Sdk.Data.MySql",
                 "Reveal.Sdk.Data.Oracle",
                 "Reveal.Sdk.Data.PostgreSQL",
+                "Reveal.Sdk.Data.QuickBooks",
                 "Reveal.Sdk.Data.Snowflake",
-                "Reveal.Sdk.Data.SQLite"
+                "Reveal.Sdk.Data.SQLite",
+                "Reveal.Sdk.Data.Sybase"
               ]
             }
           ]
@@ -389,6 +410,8 @@
               "kind": "package",
               "fileName": "reveal-sdk-client-{version}.cdx.json",
               "packages": ["reveal-sdk"],
+              "$comment-packageSbom": "The bundled client inlines its dependencies, so cyclonedx-npm finds no components in the published package. Set packageSbom.path to the package-relative path of a CycloneDX 1.7 JSON SBOM shipped in the npm tarball to use it instead. null: always use cyclonedx-npm; generation fails if the package contains a file that looks like an SBOM, so a new embedded SBOM is not missed.",
+              "packageSbom": {"path": null},
               "documentation": "https://help.revealbi.io/web/install-client-sdk/"
             }
           ]
