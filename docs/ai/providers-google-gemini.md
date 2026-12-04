@@ -339,7 +339,16 @@ builder.Services.AddRevealAI()
     });
 ```
 
-With configuration binding, you can skip the code and set it in User Secrets or as an environment variable instead: `RevealAI__Providers__google__ServiceAccountJson`, or `RevealAI__Google__ServiceAccountJson` if you still use the legacy `RevealAI:Google` section (see [Legacy Configuration](#legacy-configuration)).
+With configuration binding, you can skip the code and set the key in User Secrets or an environment variable instead. The key's name depends on where you set it:
+
+- **User Secrets** (and other JSON configuration) use colons: `RevealAI:Providers:google:ServiceAccountJson`.
+- **Environment variables** use double underscores, which only the environment variable provider turns into colons: `RevealAI__Providers__google__ServiceAccountJson`.
+
+The `RevealAI:Google:ServiceAccountJson` and `RevealAI__Google__ServiceAccountJson` names of the legacy section (see [Legacy Configuration](#legacy-configuration)) bind too. A key under any other name isn't an error: `ServiceAccountJson` stays empty, and the provider falls back to Application Default Credentials. For example, to store the key file's contents in User Secrets:
+
+```bash
+dotnet user-secrets set "RevealAI:Providers:google:ServiceAccountJson" "$(cat /path/to/credentials.json)"
+```
 
 ASP.NET merges every configuration source, and the code above runs after them. A `CredentialsPath` left in `appsettings.json` (for example, from the [configuration file example](#using-a-configuration-file)) stays set alongside `ServiceAccountJson`, so delete it there too.
 
