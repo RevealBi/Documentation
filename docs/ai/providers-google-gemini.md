@@ -51,7 +51,7 @@ The Google provider is bundled with `reveal-sdk-ai` — no extra dependency is r
 
 The Google provider registers a **provider connection** named `google`: your project, region and credentials. **Profiles** choose the Gemini model and its generation settings, and clients select profiles, never models. See [AI Providers and Profiles](providers-overview.md) for how the two fit together.
 
-If you define no profiles, Reveal creates a default profile that uses `gemini-3.5-flash`.
+If you define no profiles at all, neither explicit nor [dynamic](byok.md), Reveal creates a default profile named `google` that uses `gemini-3.5-flash`.
 
 ### Basic Setup
 
@@ -69,6 +69,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers().AddReveal();
 
 builder.Services.AddRevealAI()
+    .UseMetadataCatalogFile("config/catalog.json")
     .AddGoogle(options =>
     {
         options.ProjectId = "your-gcp-project-id";
@@ -93,6 +94,7 @@ app.Run();
 Declare the Google connection in `providers` and a profile that uses it in `profiles`:
 
 ```javascript title="server.js"
+const path = require('path');
 const reveal = require('reveal-sdk-node');
 const revealAI = require('reveal-sdk-node-ai');
 const express = require('express');
@@ -100,6 +102,7 @@ const express = require('express');
 const revealOptions = {
     plugins: [
         revealAI.withOptions({
+            metadataCatalogFile: path.resolve(__dirname, 'config', 'catalog.json'),
             providers: {
                 google: {
                     type: 'Google',
@@ -151,6 +154,8 @@ IRevealServer revealServer = new RevealServerBuilder()
 
   </TabItem>
 </Tabs>
+
+Every setup also needs a source for the [metadata catalog](metadata-catalog.md), the datasources the AI can use: `UseMetadataCatalogFile` in ASP.NET, `metadataCatalogFile` in Node.js and Java. Without one, the Node.js and Java plugins stop at startup with "No metadata catalog source configured".
 
 ### Using a Configuration File
 
@@ -247,7 +252,15 @@ RevealAIPluginOptions aiPluginOptions = RevealAIPluginOptions.builder()
 
 ### Legacy Configuration
 
-Earlier versions set the model and its generation settings on the Google connection: `Model`, `Temperature`, `MaxTokens`, `TopP` and `TopK` on the `AddGoogle` options or in the `RevealAI:Google` section, and the `defaultProvider` and `settings` plugin options in Node.js and Java. That configuration still works but is deprecated. Reveal turns it into a profile named `google`, and a legacy configuration without `Model` uses `gemini-3.5-flash`.
+Earlier versions set the model and its generation settings on the Google connection: `Model`, `Temperature`, `MaxTokens`, `TopP` and `TopK` on the `AddGoogle` options or in the `RevealAI:Google` section, and the `defaultProvider` and `settings` plugin options in Node.js and Java. That configuration still works but is deprecated. As long as you define no profiles of your own, explicit or dynamic, Reveal turns it into a profile named `google`.
+
+A legacy configuration without `Model` uses `gemini-3.5-flash`. Earlier versions of the Google provider defaulted to `gemini-2.5-pro` instead, which Google retired on October 20, 2026, so an upgrade can't keep that default: if you relied on it, set `Model` (or the profile's `Model`) to a current model from [Available Models](#available-models).
+
+:::caution Migrating in steps
+
+The synthesized `google` profile exists only while you define no explicit or dynamic profiles. The first `AddProfile`, `RevealAI:Profiles` entry or dynamic profile you add removes it, so clients or intent mappings that still select `google` stop resolving. While you migrate, define a profile named `google` yourself with the model you had in `Model`.
+
+:::
 
 To move to profiles, keep the connection options (`ProjectId`, credentials, `Location`, `Publisher`, `NetworkTimeout`) on the connection and move the model settings to a profile:
 
@@ -291,7 +304,7 @@ Set these on a profile that uses the Google connection. [AI Providers and Profil
 | `TopP` | Nucleus sampling parameter (0.0 to 1.0). |
 | `AdditionalProperties["topK"]` | Gemini's top-K sampling parameter: how many of the most likely tokens are considered. |
 
-Settings a profile leaves unset use the model's own defaults. The default profile Reveal creates when you define none uses `Temperature` 0, `MaxOutputTokens` 32768, `TopP` 1 and `topK` 32.
+Settings a profile leaves unset use the model's own defaults. The default profile Reveal creates when you define no explicit or dynamic profiles uses `Temperature` 0, `MaxOutputTokens` 32768, `TopP` 1 and `topK` 32.
 
 ## Google Cloud Prerequisites
 
@@ -426,11 +439,11 @@ Make sure `GCP_SERVICE_ACCOUNT_JSON` (and `GCP_PROJECT_ID` in the Node.js and Ja
 
 | Model | Description |
 |-------|-------------|
-| `gemini-3.5-flash` | Recommended. The model of the default profile Reveal creates when you define none |
-| `gemini-2.5-pro` | Most capable Gemini 2.5 model |
-| `gemini-2.5-flash` | Fast and efficient for most tasks |
+| `gemini-3.5-flash` | Recommended. The model of the default profile Reveal creates when you define no profiles |
+| `gemini-3.5-flash-lite` | Lower-cost model for lighter workloads |
+| `gemini-3.8-flash` | Newer Flash model for long, multi-step tasks |
 
-Availability varies by region; see Google's [Vertex AI model list](https://cloud.google.com/vertex-ai/generative-ai/docs/models) for the current models. To use several models, define a profile for each. This example also moves the connection to `us-east1`:
+Google adds and retires Gemini models regularly (the 2.5 models were retired on October 20, 2026), and availability varies by location. See Google's [Gemini model versions](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-versions) for current models and their retirement dates. To use several models, define a profile for each:
 
 <Tabs groupId="code" queryString>
   <TabItem value="aspnet" label="ASP.NET" default>
@@ -441,10 +454,9 @@ builder.Services.AddRevealAI()
     {
         options.ProjectId = "your-project-id";
         options.CredentialsPath = "/path/to/credentials.json";
-        options.Location = "us-east1";
     })
     .AddProfile("fast", p => { p.Provider = "google"; p.Model = "gemini-3.5-flash"; })
-    .AddProfile("pro", p => { p.Provider = "google"; p.Model = "gemini-2.5-pro"; })
+    .AddProfile("lite", p => { p.Provider = "google"; p.Model = "gemini-3.5-flash-lite"; })
     .SetDefaultProfile("fast");
 ```
 
@@ -458,13 +470,12 @@ revealAI.withOptions({
         google: {
             type: 'Google',
             projectId: 'your-project-id',
-            credentialsPath: '/path/to/credentials.json',
-            location: 'us-east1'
+            credentialsPath: '/path/to/credentials.json'
         }
     },
     profiles: {
         fast: { provider: 'google', model: 'gemini-3.5-flash' },
-        pro: { provider: 'google', model: 'gemini-2.5-pro' }
+        lite: { provider: 'google', model: 'gemini-3.5-flash-lite' }
     },
     defaultProfile: 'fast'
 });
@@ -479,10 +490,9 @@ RevealAIPluginOptions aiPluginOptions = RevealAIPluginOptions.builder()
         .addProvider("google", Map.of(
                 "type", "Google",
                 "projectId", "your-project-id",
-                "credentialsPath", "/path/to/credentials.json",
-                "location", "us-east1"))
+                "credentialsPath", "/path/to/credentials.json"))
         .addProfile("fast", Map.of("provider", "google", "model", "gemini-3.5-flash"))
-        .addProfile("pro", Map.of("provider", "google", "model", "gemini-2.5-pro"))
+        .addProfile("lite", Map.of("provider", "google", "model", "gemini-3.5-flash-lite"))
         .defaultProfile("fast")
         .build();
 ```
