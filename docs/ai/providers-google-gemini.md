@@ -49,7 +49,7 @@ The Google provider is bundled with `reveal-sdk-ai` — no extra dependency is r
 
 ## Configuration
 
-The Google provider registers a **provider connection** named `google`: your project, region and credentials. **Profiles** choose the Gemini model and its generation settings, and clients select profiles, never models. See [AI Providers and Profiles](providers-overview.md) for how the two fit together.
+The Google provider registers a **provider connection** named `google`: your project, location and credentials. **Profiles** choose the Gemini model and its generation settings, and clients select profiles, never models. See [AI Providers and Profiles](providers-overview.md) for how the two fit together.
 
 If you define no profiles at all, neither explicit nor [dynamic](byok.md), Reveal creates a default profile named `google` that uses `gemini-3.5-flash`.
 
@@ -171,7 +171,7 @@ The provider binds the `RevealAI:Providers:google` configuration section, and pr
       "google": {
         "ProjectId": "your-gcp-project-id",
         "CredentialsPath": "/path/to/credentials.json",
-        "Location": "us-central1"
+        "Location": "global"
       }
     },
     "Profiles": {
@@ -208,7 +208,7 @@ revealAI.withOptions({
             type: 'Google',
             projectId: process.env.GCP_PROJECT_ID,
             credentialsPath: '/path/to/credentials.json',
-            location: 'us-central1'
+            location: 'global'
         }
     },
     profiles: {
@@ -236,7 +236,7 @@ RevealAIPluginOptions aiPluginOptions = RevealAIPluginOptions.builder()
                 "type", "Google",
                 "projectId", System.getenv("GCP_PROJECT_ID"),
                 "credentialsPath", "/path/to/credentials.json",
-                "location", "us-central1"))
+                "location", "global"))
         .addProfile("default", Map.of(
                 "provider", "google",
                 "model", "gemini-3.5-flash",
@@ -285,7 +285,7 @@ The same option names are used across all server platforms. ASP.NET sets them on
 | `ProjectId` | `string` | `""` | **Required.** Your Google Cloud project ID. |
 | `CredentialsPath` | `string` | `""` | Path to the service account's JSON key file. Set this or `ServiceAccountJson`, not both. |
 | `ServiceAccountJson` | `string` | `""` | The contents of the service account's JSON key file, for keys kept in a secrets manager or an environment variable. Set this or `CredentialsPath`, not both. See [Passing the Key as JSON](#passing-the-key-as-json). |
-| `Location` | `string` | `"us-central1"` | The Google Cloud region for the model. See [Regions](#regions). |
+| `Location` | `string` | `"global"` | Where Vertex AI processes requests: `global`, a multi-region (`us` or `eu`), or a single region such as `europe-west2`. See [Locations](#locations). |
 | `Publisher` | `string` | `"google"` | The model publisher. |
 | `NetworkTimeout` | `int` | *(none)* | Optional per-request timeout, in seconds, for calls to Vertex AI. Must be greater than zero when set. |
 
@@ -500,17 +500,23 @@ RevealAIPluginOptions aiPluginOptions = RevealAIPluginOptions.builder()
   </TabItem>
 </Tabs>
 
-## Regions
+## Locations
 
-The `Location` option determines which Google Cloud region processes your requests. Common options include:
+The `Location` option sets where Vertex AI processes your requests. It accepts three kinds of location:
 
-- `us-central1` (default)
-- `us-east1`
-- `europe-west1`
-- `asia-northeast1`
-- `global`
+| Kind | `Location` | Endpoint |
+|------|------------|----------|
+| Global (default) | `global` | `aiplatform.googleapis.com` |
+| Multi-region | `us`, `eu` | `aiplatform.us.rep.googleapis.com`, `aiplatform.eu.rep.googleapis.com` |
+| Single region | for example `us-central1`, `europe-west2`, `asia-northeast1` | `{region}-aiplatform.googleapis.com` |
 
-Choose a region close to your application for lower latency.
+The default, `global`, offers the most models: new Gemini models are often available only on the global endpoint at first. Use a multi-region or a single region when requests must be processed in that area, for example for data residency.
+
+Not every model is available in every location. For example, `gemini-3.5-flash` is available on `global` and the `us` and `eu` multi-regions, but not in `us-central1`. Check the model's page in Google's [Gemini model versions](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-versions) for its locations before you set `Location`.
+
+:::note
+Earlier versions of the SDK used `us-central1` as the default and didn't support the `us` and `eu` multi-regions. On those versions, set `Location` to `global` or to a region that serves your model.
+:::
 
 :::danger Never Commit Credentials
 
