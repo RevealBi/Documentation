@@ -132,6 +132,7 @@ const sidebars: SidebarsConfig = {
             { type: "doc", label: "Java 2.0 Migration Guide", id: "web/upgrade-guide-v2.0.0-java" },
           ]
         },
+        { type: "doc", label: "Version Support", id: "web/version-support" },
         { type: "doc", label: "Known Issues", id: "web/known-issues" },
         { type: "doc", label: "Data Limits", id: "web/data-size-limits" },
         { type: "doc", label: "Third-Party Software", id: "web/third-party-software" },
