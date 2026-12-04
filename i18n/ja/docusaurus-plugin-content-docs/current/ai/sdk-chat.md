@@ -24,6 +24,9 @@ const response = await client.ai.chat.sendMessage({
 console.log(response.explanation);
 // "I've analyzed your sales data for Q4 2024..."
 
+console.log(response.finishReason);
+console.log(response.usage?.inputTokens, response.usage?.outputTokens);
+
 if (response.dashboard) {
   // Load the generated dashboard
   const json = JSON.parse(response.dashboard);
@@ -97,7 +100,7 @@ console.log(response.explanation);
 | `datasourceId` | `string` | いいえ | コンテキスト用のデータソース識別子 |
 | `dashboard` | `string \| RVDashboard` | いいえ | 編集・分析用のダッシュボード JSON または RVDashboard オブジェクト |
 | `visualizationId` | `string` | いいえ | ビジュアライゼーション固有のコンテキスト用のビジュアライゼーション ID |
-| `intent` | `string` | いいえ | 自由形式の LLM クエリ用のインテント |
+| `intent` | `string` | いいえ | AI にメッセージを分類させる代わりに実行する操作（`generation-edit-existing-report`、`dashboard-analysis` など）。[インテントの値](chat.md#intent-values)を参照してください |
 | `updateChatState` | `boolean` | いいえ | このクエリの後にチャットの状態を更新するかどうか |
 | `signal` | `AbortSignal` | いいえ | リクエストをキャンセルするための AbortSignal |
 | `stream` | `boolean` | いいえ | ストリーミングモードを有効にする（デフォルト: `false`） |
@@ -105,11 +108,19 @@ console.log(response.explanation);
 ## レスポンスの型
 
 ```typescript
+interface TokenUsage {
+  inputTokens: number;
+  outputTokens: number;
+}
+
 interface ChatResponse {
-  explanation?: string;   // AI-generated explanation
-  dashboard?: string;     // Generated/modified dashboard JSON
-  error?: string;         // Error message if request failed
+  explanation?: string;             // AI-generated explanation
+  dashboard?: string;               // Generated/modified dashboard JSON
+  intent?: string;                  // The operation that ran, e.g. "generation-edit-existing-report"
+  finishReason?: string;            // Stop reason returned by the LLM
+  usage?: TokenUsage;               // Provider token usage, when available
+  error?: string;                   // Error message if request failed
 }
 ```
 
-`explanation` フィールドには AI の自然言語レスポンスが含まれます。`dashboard` フィールドはダッシュボードが生成または変更された場合に値が設定されます。
+`explanation` フィールドには AI の自然言語レスポンスが含まれます。`dashboard` フィールドはダッシュボードが生成または変更された場合に値が設定されます。`intent` は実行された操作の名前です（たとえば、メッセージがダッシュボードを編集したのか、新しいダッシュボードを作成したのか）。値については[レスポンスのインテント](chat.md#response-intent)を参照してください。`finishReason` は生成が停止した理由を報告し、`usage` は利用可能な場合にプロバイダーのトークン数を公開します。

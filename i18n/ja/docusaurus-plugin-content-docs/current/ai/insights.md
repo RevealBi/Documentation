@@ -60,6 +60,7 @@ POST /api/reveal/ai/insights
 | `forecastPeriods` | number | いいえ | 予測する期間数（デフォルト: 6）。`insightType` が `"Forecast"` の場合のみ使用されます |
 | `stream` | boolean | いいえ | `true` の場合、プログレスイベント、テキストチャンク、および最終 complete イベントを含む `text/event-stream`（SSE）レスポンスを返します。`false`（デフォルト）の場合、プレーンな `application/json` レスポンスを返します。 |
 | `model` | string | いいえ | このリクエストで使用する特定の LLM モデルの名前 |
+| `timeZone` | string | いいえ | AI が読み取るデータに適用する IANA タイムゾーン名（例：`"Asia/Tokyo"`）。`RevealSdkClient` は自動的に送信します。[タイムゾーン](/ai/sdk-request-configuration#time-zone)を参照してください。デフォルトは UTC です |
 
 \* `dashboardJson` または `dashboardId` のいずれかを指定する必要があります
 
@@ -71,9 +72,16 @@ POST /api/reveal/ai/insights
 
 ```json
 {
-  "explanation": "Sales revenue reached $2.4M in Q4 2024, up 18% from Q3..."
+  "explanation": "Sales revenue reached $2.4M in Q4 2024, up 18% from Q3...",
+  "finishReason": "Stop",
+  "usage": {
+    "inputTokens": 842,
+    "outputTokens": 191
+  }
 }
 ```
+
+`finishReason` は LLM が報告した停止理由です。`usage` には、アクティブなプロバイダーが報告する場合にトークン数が含まれます。
 
 エラーの場合、レスポンスには適切な HTTP ステータスコード（400 または 500）とともにエラーメッセージが含まれます。
 
@@ -111,10 +119,22 @@ event: complete
 data: {
   "message": "Insights generated successfully",
   "result": {
-    "explanation": "Sales revenue reached $2.4M in Q4 2024, up 18% from Q3..."
+    "explanation": "Sales revenue reached $2.4M in Q4 2024, up 18% from Q3...",
+    "finishReason": "Stop",
+    "usage": {
+      "inputTokens": 842,
+      "outputTokens": 191
+    }
   }
 }
 ```
+
+**結果の構造:**
+- `explanation`: 完全な自然言語のインサイト
+- `finishReason`: LLM がコンテンツの生成を停止した理由。一般的な値は `Stop`、`Length`、`ContentFilter` です
+- `usage`: プロバイダーから提供される任意のトークン使用量の詳細。通常は `inputTokens` と `outputTokens` が含まれます
+
+ストリーミングされる `text` イベントには、説明のフラグメントのみが含まれます。`finishReason` と `usage` は、最後の `complete` イベントのペイロードで返されます。
 
 #### error イベント
 インサイトの生成が失敗した場合に送信されます。
