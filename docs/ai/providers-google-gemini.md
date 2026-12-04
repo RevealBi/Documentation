@@ -267,7 +267,7 @@ builder.Services.AddRevealAI()
     });
 ```
 
-With configuration binding, you can skip the code and set it in User Secrets or as the `RevealAI__Google__ServiceAccountJson` environment variable instead.
+With configuration binding, you can skip the code and set it in User Secrets or as an environment variable instead: `RevealAI__Providers__google__ServiceAccountJson`, or `RevealAI__Google__ServiceAccountJson` if you use the legacy `RevealAI:Google` section shown in [Using a Configuration File](#using-a-configuration-file).
 
 ASP.NET merges every configuration source, and the code above runs after them. A `CredentialsPath` left in `appsettings.json` (for example, from the [configuration file example](#using-a-configuration-file)) stays set alongside `ServiceAccountJson`, so delete it there too.
 
@@ -275,7 +275,28 @@ ASP.NET merges every configuration source, and the code above runs after them. A
 
   <TabItem value="node" label="Node.js">
 
+Set `serviceAccountJson` on the Google connection in `providers`:
+
 ```javascript title="server.js"
+revealAI.withOptions({
+    providers: {
+        google: {
+            type: 'Google',
+            projectId: process.env.GCP_PROJECT_ID,
+            serviceAccountJson: process.env.GCP_SERVICE_ACCOUNT_JSON
+        }
+    },
+    profiles: {
+        default: { provider: 'google', model: 'gemini-3.5-flash' }
+    },
+    defaultProfile: 'default'
+});
+```
+
+With the legacy `defaultProvider` and `settings` options, set it in the `google` settings instead:
+
+```javascript title="server.js"
+// Legacy configuration: defaultProvider and settings
 const aiSettings = {
     google: {
         ProjectId: process.env.GCP_PROJECT_ID,
@@ -284,16 +305,36 @@ const aiSettings = {
 };
 ```
 
+The legacy `settings` are ignored as soon as the plugin options use `providers`, `profiles`, `intents`, `defaultProfile` or `dynamicProfiles`, so in that case set `serviceAccountJson` on the `providers` entry.
+
   </TabItem>
 
   <TabItem value="java" label="Java">
 
+Set `serviceAccountJson` on the Google connection in `addProvider`:
+
 ```java title="Application.java"
+RevealAIPluginOptions aiPluginOptions = RevealAIPluginOptions.builder()
+        .addProvider("google", Map.of(
+                "type", "Google",
+                "projectId", System.getenv("GCP_PROJECT_ID"),
+                "serviceAccountJson", System.getenv("GCP_SERVICE_ACCOUNT_JSON")))
+        .addProfile("default", Map.of("provider", "google", "model", "gemini-3.5-flash"))
+        .defaultProfile("default")
+        .build();
+```
+
+With the legacy `defaultProvider` and `settings` options, set it in the `google` settings instead:
+
+```java title="Application.java"
+// Legacy configuration: defaultProvider and settings
 Map<String, Object> aiSettings = Map.of(
         "google", Map.of(
                 "ProjectId", System.getenv("GCP_PROJECT_ID"),
                 "ServiceAccountJson", System.getenv("GCP_SERVICE_ACCOUNT_JSON")));
 ```
+
+The legacy `settings` are ignored as soon as the plugin options use `addProvider`, `addProfile`, `mapIntent`, `defaultProfile` or `addDynamicProfile`, so in that case set `serviceAccountJson` on the `addProvider` entry.
 
   </TabItem>
 </Tabs>
