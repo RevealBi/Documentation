@@ -76,6 +76,21 @@ RevealSdkClient.initialize({
 
 Requests without a time zone, for example from callers that use the HTTP endpoints directly, are read in UTC. The server also uses UTC, and logs a warning, when the zone isn't an IANA name the server recognizes (for example a Windows id such as `"Pacific Standard Time"`).
 
+## Chat Session Id
+
+The client sends a session id with every chat request, so the server keeps a separate conversation for each one (see [Conversation History](/ai/chat#conversation-history)). By default the id is per browser tab: it's kept in `sessionStorage`, so it survives a reload and ends when the tab closes. A duplicated tab inherits it, and every client instance in a tab shares it. The id in use is available as `client.sessionId`.
+
+Set `chatSessionId` to manage the id yourself, for example one conversation per client instance, or one across the user's tabs:
+
+```typescript
+RevealSdkClient.initialize({
+  hostUrl: 'https://your-server.com',
+  chatSessionId: 'orders-workspace'
+});
+```
+
+The id is only ever used within the signed-in user's own sessions, so it doesn't need to be secret or globally unique. `resetContext()` doesn't change an id you set: it clears that id's session on the server instead.
+
 ## Streaming Requests
 
 Bearer tokens and `onRequest` also apply to [streaming](/ai/sdk-streaming) requests. They are resolved once, when the Server-Sent Events (SSE) connection is opened, and not for each streamed event.
