@@ -188,10 +188,11 @@ The provider binds the `RevealAI:Providers:google` configuration section, and pr
 }
 ```
 
-With configuration binding, no code options are needed:
+With configuration binding, the code only adds the catalog source, which has no configuration key:
 
 ```csharp
 builder.Services.AddRevealAI()
+    .UseMetadataCatalogFile("config/catalog.json")
     .AddGoogle();
 ```
 
@@ -203,6 +204,7 @@ Node.js does not bind to `appsettings.json`. Load your settings from environment
 
 ```javascript title="server.js"
 revealAI.withOptions({
+    metadataCatalogFile: path.resolve(__dirname, 'config', 'catalog.json'),
     providers: {
         google: {
             type: 'Google',
@@ -232,6 +234,7 @@ Java does not bind to `appsettings.json`. Load your settings from environment va
 
 ```java title="Application.java"
 RevealAIPluginOptions aiPluginOptions = RevealAIPluginOptions.builder()
+        .metadataCatalogFile("config/catalog.json")
         .addProvider("google", Map.of(
                 "type", "Google",
                 "projectId", System.getenv("GCP_PROJECT_ID"),
@@ -514,8 +517,12 @@ The default, `global`, offers the most models: new Gemini models are often avail
 
 Not every model is available in every location. For example, `gemini-3.5-flash` is available on `global` and the `us` and `eu` multi-regions, but not in `us-central1`. Check the model's page in Google's [Gemini model versions](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-versions) for its locations before you set `Location`.
 
-:::note
-Earlier versions of the SDK used `us-central1` as the default and didn't support the `us` and `eu` multi-regions. On those versions, set `Location` to `global` or to a region that serves your model.
+:::caution Upgrading: check data residency
+
+Earlier versions of the SDK used `us-central1` as the default. If your configuration doesn't set `Location`, requests that went to `us-central1` go to the global endpoint after you upgrade, and Google can process them in any region where the model is available. If your requests must be processed in a specific area, set `Location` to a multi-region (`us` or `eu`) or a single region that serves your model before you upgrade.
+
+Earlier versions also didn't support the `us` and `eu` multi-regions. On those versions, set `Location` to `global` or to a single region.
+
 :::
 
 :::danger Never Commit Credentials
