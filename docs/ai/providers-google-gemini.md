@@ -348,6 +348,7 @@ If you keep the key in a secrets manager or an environment variable rather than 
 
 ```csharp title="Program.cs"
 builder.Services.AddRevealAI()
+    .UseMetadataCatalogFile("config/catalog.json")
     .AddGoogle(options =>
     {
         options.ProjectId = "your-gcp-project-id";
@@ -376,6 +377,7 @@ Set `serviceAccountJson` on the Google connection in `providers`:
 
 ```javascript title="server.js"
 revealAI.withOptions({
+    metadataCatalogFile: path.resolve(__dirname, 'config', 'catalog.json'),
     providers: {
         google: {
             type: 'Google',
@@ -412,6 +414,7 @@ Set `serviceAccountJson` on the Google connection in `addProvider`:
 
 ```java title="Application.java"
 RevealAIPluginOptions aiPluginOptions = RevealAIPluginOptions.builder()
+        .metadataCatalogFile("config/catalog.json")
         .addProvider("google", Map.of(
                 "type", "Google",
                 "projectId", System.getenv("GCP_PROJECT_ID"),
@@ -453,6 +456,7 @@ Google adds and retires Gemini models regularly (the 2.5 models were retired on 
 
 ```csharp
 builder.Services.AddRevealAI()
+    .UseMetadataCatalogFile("config/catalog.json")
     .AddGoogle(options =>
     {
         options.ProjectId = "your-project-id";
@@ -469,6 +473,7 @@ builder.Services.AddRevealAI()
 
 ```javascript
 revealAI.withOptions({
+    metadataCatalogFile: path.resolve(__dirname, 'config', 'catalog.json'),
     providers: {
         google: {
             type: 'Google',
@@ -490,6 +495,7 @@ revealAI.withOptions({
 
 ```java
 RevealAIPluginOptions aiPluginOptions = RevealAIPluginOptions.builder()
+        .metadataCatalogFile("config/catalog.json")
         .addProvider("google", Map.of(
                 "type", "Google",
                 "projectId", "your-project-id",
