@@ -98,7 +98,7 @@ The `storage` target and the restore workflow also read `SBOM_CATALOG_URL`, `SBO
 | .NET (NuGet) | A wrapper `.csproj` references the packages, restored only from nuget.org; `CycloneDX` for .NET. | none |
 | Java (Maven) | A wrapper `pom.xml` references the artifacts; `cyclonedx-maven-plugin`. The OS-activated engine profiles are excluded and the target OS engine is added explicitly, so one Linux runner produces both Windows and Linux SBOMs. | syft scans the engine JAR's `RevealEnginePrg` |
 | Node (npm) | A wrapper `package.json` installed with `--os`/`--cpu` for the target and `--ignore-scripts`; `cyclonedx-npm`. | syft scans the engine that the package's install script would download from `dl.infragistics.com` |
-| JavaScript (npm) | The CycloneDX SBOM shipped in the package when `packageSbom.path` names one, otherwise as for Node. | none |
+| JavaScript (npm) | The CycloneDX SBOM that the package's build ships in it at `packageSbom.path`, published unchanged. For a release without one, as for Node. | none |
 
 The generator then:
 
@@ -111,13 +111,25 @@ The generator then:
 
 Regenerating 2.3.2 reproduces the published component sets and dependency graphs of all 37 .NET documents. The only graph difference is that the all-connectors aggregate reaches `Reveal.Sdk.Data` through `Reveal.Sdk.AspNetCore` instead of directly. For Java and Node, see [Known limitations](#known-limitations).
 
+### The client package SBOM
+
+The `reveal-sdk` build writes `dist/reveal-sdk.cdx.json` into the npm package: a CycloneDX SBOM of the third-party code inside its two bundles. The generator publishes that file byte for byte, so the catalog copy and the copy customers install are the same document. The steps listed above do not apply to it. Instead, generation fails when:
+
+- the file is not valid CycloneDX 1.7, or its root is not `pkg:npm/reveal-sdk@<version>`;
+- a SHA-256 it lists for a file differs from that file in the package, or it lists none for a file in `packageSbom.files`;
+- its root has no supplier or lacks one of the platform's `io.revealbi.sbom.*` properties, because nothing adds them afterwards;
+- it links to a non-public repository, or lists a component that its dependency graph does not reach from the root.
+
+A release that does not ship the file keeps the cyclonedx-npm result.
+
 ### Configuration
 
 [`sbom.config.json`](sbom.config.json) describes every product platform: the packages, how documents are grouped into a bundle, labels, and the embedded payloads. Common changes:
 
 - **New connector or AI provider package:** add its package id to the `forEach` list. Aggregates that reference `@connector` or `@package` pick it up automatically. The list is not discovered from NuGet, so check it against the packages published for the release.
 - **New platform or runtime:** add a document with its `root`, `npmTarget` or `mavenExclusions`, and `embedded` source.
-- **SBOM shipped in an npm package:** set `packageSbom.path` to its path inside the package. The file must be valid CycloneDX 1.7 and describe that package and version. While the path is `null`, cyclonedx-npm is used, and generation fails if the package contains a file that looks like an SBOM.
+- **SBOM shipped in an npm package:** `packageSbom.path` is its path inside the package, and `packageSbom.files` lists the bundles it must give a SHA-256 for. See [The client package SBOM](#the-client-package-sbom).
+- **First release that ships the client SBOM:** set `packageSbom.requiredFrom` to its version. From that version on, a package without the SBOM fails instead of falling back to cyclonedx-npm.
 - **Tool versions:** `tools` pins CycloneDX for .NET and the Maven plugin. `package.json` pins `cyclonedx-npm`, and the workflow pins syft.
 
 ### Validation
@@ -156,6 +168,7 @@ Use `--keep-work` to keep the wrapper projects and downloads under `out/.work`.
 
 - **Engine inventory (Java and Node).** The syft scan of the engine lists fewer .NET packages than the engine's embedded `deps.json`, which the 2.3.2 documents were built from: 135 fewer for Linux and 129 for Windows. It also prefixes the runtime pack names with `runtimepack.` and adds no package hashes. Compare these documents with the `deps.json` inventory before publishing them.
 - **Reveal AI Java and Node** include .NET assemblies without a `*.deps.json`, so syft identifies them from assembly metadata (for example `Microsoft.Extensions.AI.Abstractions@10.800.326.37702` instead of `10.8.3`), and the generator prints a warning. Review these two SBOMs by hand.
-- **JavaScript client.** The published `reveal-sdk` package inlines its dependencies, so cyclonedx-npm reports 0 components. Set `packageSbom.path` if the package includes a CycloneDX SBOM.
+- **JavaScript client.** The published `reveal-sdk` package inlines its dependencies, so cyclonedx-npm reports 0 components for a release that does not ship its own SBOM (2.3.2 and earlier).
+- **VEX and the client SBOM.** `apply-vex.mjs` writes the assessment into the SBOM file, so after that step the published client SBOM no longer has the SHA-256 of the file in the npm package.
 - **Version ranges** are resolved at generation time. For example, the published `reveal-sdk-core` POM declares `jackson-databind [2.13,3.0)`, and `reveal-sdk-node-ai` declares `reveal-sdk-node >=2.2.0`. The SBOM records the version resolved on the day it was generated.
 - `cyclonedx-maven-plugin` 2.9.x writes CycloneDX 1.6. The output is labelled 1.7, which is a strict superset, and validated against the 1.7 schema.
