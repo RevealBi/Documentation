@@ -262,7 +262,7 @@
       "analysis": {
         "state": "not_affected",
         "justification": "requires_environment",
-        "detail": "Request smuggling requires a front-end proxy that parses requests differently from Jetty. Reveal's server-side use of Jetty is limited to an internal HTTP/1.1 listener that the local Reveal engine connects to directly, and Reveal does not place a proxy in front of it. Reassess if a reverse proxy is deployed in front of that listener."
+        "detail": "Request smuggling requires a front-end proxy that parses requests differently from Jetty. Reveal's server-side use of Jetty is the Java SDK callback server, an HTTP/1.1 listener that the Reveal engine connects to directly and that rejects requests without the per-instance RevealBI-Auth token. Reveal does not place a proxy in front of it. Reassess if a reverse proxy is deployed in front of that listener."
       },
       "evidence": {
         "documents": ["reveal-ai/java/1.3.2/reveal-sdk-ai-java-1.3.2.cdx.json"],
