@@ -7,16 +7,16 @@ sidebar_label: 概要
 
 Reveal SDK AI は、Reveal BI アプリケーションに強力な人工知能機能を追加し、ユーザーが自然言語を通じてインサイトを取得しデータと対話できるようにします。
 
-## Reveal SDK AI とは？
+## Reveal SDK AI とは？ {#what-is-reveal-sdk-ai}
 
 Reveal SDK AI は、大規模言語モデル（LLM）を統合して以下の機能を提供する Reveal SDK の拡張機能です：
 
 - **AI 生成インサイト**: ダッシュボードやビジュアライゼーションのサマリー、分析、予測を自動的に生成します
 - **会話型アナリティクス**: データとチャットして、情報の探索、分析、可視化を行います
 
-## 主な機能
+## 主な機能 {#key-features}
 
-### AI インサイト
+### AI インサイト {#ai-insights}
 
 3種類の分析により、データからインテリジェントなインサイトを生成します：
 
@@ -26,7 +26,7 @@ Reveal SDK AI は、大規模言語モデル（LLM）を統合して以下の機
 
 すべてのインサイトは、ChatGPT のようなユーザーエクスペリエンスを実現するために、リアルタイムでストリーミングできます。
 
-### 会話型 AI チャット
+### 会話型 AI チャット {#conversational-ai-chat}
 
 ユーザーが以下のことを行えるチャットインターフェースを構築します：
 
@@ -35,7 +35,7 @@ Reveal SDK AI は、大規模言語モデル（LLM）を統合して以下の機
 - フォローアップの質問のために会話コンテキストを維持する
 - レスポンスをリアルタイムでストリーミングする
 
-### 柔軟な API パターン
+### 柔軟な API パターン {#flexible-api-patterns}
 
 ユースケースに合ったパターンを選択できます：
 
@@ -65,11 +65,11 @@ const result = await stream.finalResponse();
 console.log('Complete!');
 ```
 
-## アーキテクチャ
+## アーキテクチャ {#architecture}
 
 Reveal SDK AI は2つの主要コンポーネントで構成されています：
 
-### クライアント SDK (TypeScript/JavaScript)
+### クライアント SDK (TypeScript/JavaScript) {#client-sdk-typescriptjavascript}
 
 クライアント SDK はウェブアプリケーション内で動作し、以下を提供します：
 
@@ -78,18 +78,12 @@ Reveal SDK AI は2つの主要コンポーネントで構成されています�
 - Server-Sent Events (SSE) による組み込みストリーミングサポート
 - リクエストのキャンセルとエラーハンドリング
 
-### サーバー SDK (ASP.NET Core)
+### サーバー SDK (ASP.NET Core、Node.js、Java) {#server-sdk-aspnet-core-nodejs-java}
 
-サーバー SDK は以下を処理します：
+サーバー SDK は ASP.NET Core、Node.js、Java で動作し、以下を処理します：
 
 - LLM プロバイダーの統合 (OpenAI、Anthropic、Google など)
 - データソースメタデータの生成とキャッシング
 - [インテントベースの LLM ルーティング](intents.md)
 - 会話型 AI のコンテキスト管理
 - セキュリティと認証
-
-## ベータ版について
-
-Reveal SDK AI は現在ベータ版です。コア機能は安定しており開発に使用できますが、ユーザーのフィードバックに基づいて API が変更される可能性があります。ぜひお試しいただき、ご感想をお聞かせください。
-
-一緒にインテリジェントなアナリティクス体験を構築しましょう！
