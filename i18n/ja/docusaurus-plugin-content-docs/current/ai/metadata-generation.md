@@ -6,7 +6,7 @@ sidebar_custom_props:
 
 # メタデータ生成エンドポイント
 
-Reveal SDK AI は、[メタデータカタログ](metadata-catalog.md)内のデータソースのメタデータ (データベース、テーブル、フィールド、キャッシュされたフィルター値、フィールドの統計情報) を生成します。[メタデータサービス](metadata-catalog.md#metadata-service-options)は、起動時またはスケジュールに従ってメタデータを生成できます。メタデータ生成エンドポイントは、すべてのデータソース、またはリクエストで指定したデータソース、データベース、テーブルのみを対象に、必要なときに生成を実行します。
+Reveal SDK AI は、[メタデータカタログ](/ai/metadata-catalog)内のデータソースのメタデータ (データベース、テーブル、フィールド、キャッシュされたフィルター値、フィールドの統計情報) を生成します。[メタデータサービス](/ai/metadata-catalog#metadata-service-options)は、起動時またはスケジュールに従ってメタデータを生成できます。メタデータ生成エンドポイントは、すべてのデータソース、またはリクエストで指定したデータソース、データベース、テーブルのみを対象に、必要なときに生成を実行します。
 
 変更された部分のみを生成すると、次のような場合に便利です:
 
@@ -24,7 +24,7 @@ Reveal SDK AI は、[メタデータカタログ](metadata-catalog.md)内のデ�
 
 ---
 
-## エンドポイント
+## エンドポイント {#endpoint}
 
 ```
 POST /api/reveal/ai/metadata/generate
@@ -34,7 +34,7 @@ POST /api/reveal/ai/metadata/generate
 
 :::caution
 
-メタデータの生成とキャンセルは管理操作であり、アプリケーション全体を対象にデータソースへのクエリと AI リクエストを実行します。これらのルートは管理者のみに制限してください。AI エンドポイントの認証と承認については、[データの取り扱い](data-handling.md)を参照してください。`RevealAI.AuthorizationPolicy` は、これらを含むすべての AI エンドポイントに 1 つのポリシーを適用します。
+メタデータの生成とキャンセルは管理操作であり、アプリケーション全体を対象にデータソースへのクエリと AI リクエストを実行します。これらのルートは管理者のみに制限してください。AI エンドポイントの認証と承認については、[データの取り扱い](data-handling.md#application-and-provider-responsibilities)を参照してください。`RevealAI.AuthorizationPolicy` は、これらを含むすべての AI エンドポイントに 1 つのポリシーを適用します。
 
 :::
 
@@ -56,7 +56,7 @@ POST /api/reveal/ai/metadata/generate
 }
 ```
 
-### リクエストパラメーター
+### リクエストパラメーター {#request-parameters}
 
 | パラメーター | 型 | 必須 | 説明 |
 |-----------|------|----------|-------------|
@@ -65,7 +65,7 @@ POST /api/reveal/ai/metadata/generate
 | `forceReload` | boolean | いいえ | `true` の場合、生成の前にデータソースを再読み込みします。既定値は `false` です。 |
 | `datasourceIds` | string[] | いいえ | **非推奨。** 代わりに `targets` を使用してください。`{ "datasourceId": "Sales" }` は `"datasourceIds": ["Sales"]` とまったく同じように動作します。`targets` と同時には指定できません。 |
 
-### ターゲットのプロパティ
+### ターゲットのプロパティ {#target-properties}
 
 | プロパティ | 型 | 必須 | 説明 |
 |----------|------|----------|-------------|
@@ -83,7 +83,7 @@ POST /api/reveal/ai/metadata/generate
 | `{ "datasourceId": "Sales", "tables": ["dbo.Orders"] }` | `dbo.Orders` を含むすべてのデータベース内の `dbo.Orders` |
 | `{ "datasourceId": "SalesExcel", "tables": ["Sheet1"] }` | `Sheet1` (Excel ファイルなど、データベースを持たないソースの場合) |
 
-### リクエストの例
+### リクエストの例 {#example-request}
 
 ```json
 {
@@ -113,7 +113,7 @@ POST /api/reveal/ai/metadata/generate
 
 ## ターゲットの生成方法 {#how-targets-are-generated}
 
-### データソース全体
+### データソース全体 {#whole-datasource}
 
 `datasourceId` のみを指定したターゲットは、データソース全体を対象とします。非推奨の `datasourceIds` とまったく同じように動作します:
 
@@ -122,7 +122,7 @@ POST /api/reveal/ai/metadata/generate
 
 1 つのデータソースにデータソース全体のターゲットと他のターゲットの両方がある場合は、他のターゲットを含むデータソース全体のターゲットが優先されます。
 
-### データベースとテーブル
+### データベースとテーブル {#databases-and-tables}
 
 その他のターゲットは、指定したテーブルのみを生成し、データソースの既存のメタデータにマージします:
 
@@ -144,13 +144,13 @@ POST /api/reveal/ai/metadata/generate
 
 ターゲットを指定した生成が、実行中にキャンセルされた場合、失敗した場合、またはアプリケーションが再起動した場合は、同じリクエストをもう一度送信してください。メタデータが完了していないテーブルは、`forceRegeneration` を指定しなくても再生成されます。
 
-また、[メタデータサービス](metadata-catalog.md#metadata-service-options)は、生成ですでに書き換えられたテーブルの処理 (フィールドの統計情報とエンリッチメント) を、次回の実行時に完了します。次回の実行とは、既定で有効になっている起動時の実行、または `CronSchedule` に従った実行です。処理されるのはそれらのテーブルのみで、データソース全体ではありません。
+また、[メタデータサービス](/ai/metadata-catalog#metadata-service-options)は、生成ですでに書き換えられたテーブルの処理 (フィールドの統計情報とエンリッチメント) を、次回の実行時に完了します。次回の実行とは、既定で有効になっている起動時の実行、または `CronSchedule` に従った実行です。処理されるのはそれらのテーブルのみで、データソース全体ではありません。
 
 ---
 
-## レスポンス形式
+## レスポンス形式 {#response-format}
 
-### 202 Accepted
+### 202 Accepted {#202-accepted}
 
 生成が開始されました。`targets` を指定しない場合、レスポンスは開始を確認するだけです:
 
@@ -203,7 +203,7 @@ POST /api/reveal/ai/metadata/generate
 
 テーブル名がソースと照合されるのは、レスポンスの送信後、生成の実行時です。ソースに存在しないテーブルは何も生成せず、警告としてログに記録されます。
 
-### 400 Bad Request
+### 400 Bad Request {#400-bad-request}
 
 リクエストが無効であるか、指定どおりに実行できません。何も生成されません。
 
@@ -236,7 +236,7 @@ POST /api/reveal/ai/metadata/generate
 - 使用可能なメタデータがない (メタデータがない、失敗した、または空の) データソースのデータベースまたはテーブル。まずデータソース全体を生成してください。メタデータが失敗または空の場合は、`forceRegeneration` を指定します。
 - 保存されているメタデータのインデックスを読み取れないデータソースのデータベースまたはテーブル。`forceRegeneration` を指定してデータソース全体を再生成すると、再構築されます。
 
-### 409 Conflict
+### 409 Conflict {#409-conflict}
 
 このサーバーインスタンスで、メタデータの生成がすでに実行中です。完了するまで待つか、キャンセルしてから、もう一度実行してください。
 
@@ -256,7 +256,7 @@ POST /api/reveal/ai/metadata/generate
 
 ---
 
-## 生成の確認とキャンセル
+## 生成の確認とキャンセル {#checking-and-cancelling-a-generation}
 
 すべてのデータソースにわたるメタデータの全体的なステータスを取得します:
 
@@ -283,9 +283,9 @@ DELETE /api/reveal/ai/metadata/generate
 
 ---
 
-## 例
+## 例 {#examples}
 
-### スキーマの変更後に 1 つのテーブルを更新する
+### スキーマの変更後に 1 つのテーブルを更新する {#refresh-one-table-after-a-schema-change}
 
 ```bash
 curl -X POST https://your-server.com/api/reveal/ai/metadata/generate \
@@ -295,7 +295,7 @@ curl -X POST https://your-server.com/api/reveal/ai/metadata/generate \
 
 `forceRegeneration` を指定しない場合、`dbo.Orders` は、スキーマが変更されたかメタデータが不完全な場合にのみ再生成されます。常に再生成するには、`"forceRegeneration": true` を追加します。
 
-### データソース全体を再構築する
+### データソース全体を再構築する {#rebuild-a-whole-datasource}
 
 ```json
 {
@@ -306,7 +306,7 @@ curl -X POST https://your-server.com/api/reveal/ai/metadata/generate \
 
 データソースのメタデータは削除されてから再構築され、ソースに存在しなくなったテーブルは削除されます。
 
-### すべてのデータソースを生成する
+### すべてのデータソースを生成する {#generate-every-datasource}
 
 `targets` を省略します:
 

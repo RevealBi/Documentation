@@ -7,7 +7,7 @@ import TabItem from '@theme/TabItem';
 
 # カスタムプロバイダーの構築
 
-組み込みのプロバイダーがない LLM サービスに Reveal SDK AI を接続するには、`IAIProvider` を実装します。プロバイダーは接続アダプターです。名前を付けて登録し、1 つ以上の[プロファイル](providers-overview.md)を通じて公開します。クライアントが選択するのはプロファイルであり、プロバイダーを直接選択することはありません。Node.js と Java では、プロバイダーは代わりにコールバックとして実装します。[Node.js と Java のコールバック](#nodejs-and-java-callbacks)を参照してください。
+組み込みのプロバイダーがない LLM サービスに Reveal SDK AI を接続するには、`IAIProvider` を実装します。プロバイダーは接続アダプターです。名前を付けて登録し、1 つ以上の[プロファイル](providers-overview.md#profiles)を通じて公開します。クライアントが選択するのはプロファイルであり、プロバイダーを直接選択することはありません。Node.js と Java では、プロバイダーは代わりにコールバックとして実装します。[Node.js と Java のコールバック](#nodejs-and-java-callbacks)を参照してください。
 
 ## プロバイダーの実装 {#implement-the-provider}
 
@@ -50,7 +50,7 @@ public sealed class MyCustomProvider : IAIProvider
 
 ユーザーメッセージには `StablePrefixLength` を含めることができます。これは、その `Content` の先頭のうち、リクエストごとに変わらない部分 (プロンプトの指示とスキーマ) の長さを UTF-16 コード単位で示します。ユーザーに見える文字数ではなく、`string.Length` や `Substring` と同じ数え方です。これは明示的なプロンプトキャッシュを備えたサービス向けのヒントで、そのプレフィックスをキャッシュポイントとして指定できます。プレフィックスを自動的にキャッシュするサービスや、キャッシュを行わないサービスでは無視してかまいません。
 
-## 接続とプロファイルの登録
+## 接続とプロファイルの登録 {#register-the-connection-and-profile}
 
 ```csharp title="Program.cs"
 builder.Services.AddRevealAI()
@@ -171,7 +171,7 @@ IRevealServer revealServer = new RevealServerBuilder()
 
 対応する `providers` のエントリがないコールバックも使用できます。その場合は、コールバックの名前が接続の名前になります。Node.js で `callbacks.aiProvider` に単一の関数を指定した場合、または Java で `aiProvider` キーを使用した場合、そのコールバックは `custom` という名前の接続を処理します。
 
-### リクエスト
+### リクエスト {#request}
 
 | プロパティ | 型 | 説明 |
 |---|---|---|
@@ -184,7 +184,7 @@ IRevealServer revealServer = new RevealServerBuilder()
 
 `stablePrefixLengths` には、Node.js では `reveal-sdk-node-ai` 1.3.0 以降、Java では `reveal-sdk-ai` 1.3.0 以降が必要です。長さは JavaScript の `length` や Java の `String.length()` と同じく UTF-16 コード単位で数えられます。LLM の API によっては未知のメッセージプロパティを拒否するため、このヒントはメッセージの中ではなく、メッセージとは別に渡されます。
 
-### レスポンス
+### レスポンス {#response}
 
 | プロパティ | 型 | 説明 |
 |---|---|---|
@@ -205,6 +205,6 @@ IRevealServer revealServer = new RevealServerBuilder()
 
 従来のコールバックを現在の仕様に移行するには、`providers` と `profiles` を宣言し、コールバックがリクエストのオブジェクトを受け取って `text` を含むレスポンスを返すように変更します。
 
-## 既存のプロバイダーの移行
+## 既存のプロバイダーの移行 {#migrating-existing-providers}
 
 `SendPromptAsync(ProviderRequest)` は互換性のために一時的に残されています。新しいプロバイダーでは `GetResponseAsync(AIRequest)` を実装してください。メッセージのロールが保持され、プロファイルで解決された設定を受け取ります。従来の `Name` プロパティは選択には使用されなくなりました。`AddProvider` に渡す名前で接続が識別されます。
