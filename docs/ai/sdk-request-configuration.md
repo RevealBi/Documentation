@@ -80,7 +80,7 @@ Requests without a time zone, for example from callers that use the HTTP endpoin
 
 The client sends a session id with every chat request, so the server keeps a separate conversation for each one (see [Conversation History](/ai/chat#conversation-history)). By default the id is per browser tab: it's kept in `sessionStorage`, so it survives a reload and ends when the tab closes. A duplicated tab inherits it, and every client instance in a tab shares it. The id in use is available as `client.sessionId`.
 
-Set `chatSessionId` to manage the id yourself, for example one conversation per client instance, or one across the user's tabs:
+Set `chatSessionId` to manage the id yourself, for example one conversation per client instance, or one across a signed-in user's tabs:
 
 ```typescript
 RevealSdkClient.initialize({
@@ -89,7 +89,15 @@ RevealSdkClient.initialize({
 });
 ```
 
-The id is only ever used within the signed-in user's own sessions, so it doesn't need to be secret or globally unique. `resetContext()` doesn't change an id you set: it clears that id's session on the server instead.
+For a signed-in user, the id only picks among that user's own sessions, so it doesn't need to be secret or globally unique.
+
+:::warning Anonymous users
+
+Anonymous requests have no user id: the session id alone identifies the conversation. Anonymous visitors that send the same id, such as a fixed value like `orders-workspace`, share one conversation and can clear it for each other. For anonymous users, keep the default per-tab id (a random UUID) or set a distinct, unpredictable id for each conversation. A session id isn't authentication: identify users through your [user context provider](/web/user-context).
+
+:::
+
+`resetContext()` doesn't change an id you set: it clears that id's session on the server instead.
 
 ## Streaming Requests
 

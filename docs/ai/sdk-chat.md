@@ -52,7 +52,7 @@ Use this when:
 
 By default the client keeps one conversation per browser tab. `resetContext()` ("New chat") switches the tab to a new session id, so the next message starts a clean conversation even if the previous one is still finishing a request; the session it leaves is deleted on the server. When you set your own [`chatSessionId`](/ai/sdk-request-configuration#chat-session-id), the id is kept and its session is cleared instead.
 
-If the server keeps one conversation per datasource (a [chat session resolver](/ai/chat#custom-chat-sessions)), reset only one datasource's conversation with `datasourceId`. The session id is kept, so the conversations over other datasources stay:
+If the server keeps one conversation per datasource (a [chat session resolver](/ai/chat#custom-chat-sessions), a preview feature), reset only one datasource's conversation with `datasourceId`. The session id is kept, so the conversations over other datasources stay:
 
 ```typescript
 await client.ai.chat.resetContext({ datasourceId: 'my-datasource' });
