@@ -229,7 +229,7 @@ Chat keeps each conversation on the server, in a chat session: its history and i
 
 ### Which session a request uses
 
-A session belongs to one user (the `UserId` of the request's user context) and one client session id (the request's `sessionId`):
+A session belongs to one user (the `UserId` of the request's user context) and one client session id (the request's `sessionId`). Anonymous requests have no user id, so for them the session id alone identifies the session: anonymous clients that send the same id share it.
 
 - `RevealSdkClient` keeps one session id per browser tab, so each tab is its own conversation. A reload keeps the tab's id; "New chat" (`resetContext()`) switches to a new one. To manage the id yourself, for example one conversation across a user's tabs, set [`chatSessionId`](/ai/sdk-request-configuration#chat-session-id) in the client configuration.
 - Without a `sessionId`, an authenticated user has one session. Anonymous requests without a `sessionId` all share one session, which is only suitable for single-user local setups.
@@ -247,7 +247,13 @@ From the client, call `client.ai.chat.resetContext()` to start a new conversatio
 
 Sessions live in server memory. Idle sessions expire (after 120 minutes for authenticated users and 10 minutes for anonymous ones, by default), and the number of sessions is capped: per authenticated user (`MaxSessionsPerUser`, 10), for anonymous users (`MaxAnonymousSessions`, 100) and in total (`MaxSessions`, 2000). Set them in the `RevealAI:ChatManager` configuration section (ASP.NET), the `chatManager` option (Node.js), or a `chatManager` entry in the plugin's additional options (Java). When an authenticated user reaches `MaxSessionsPerUser`, their least recently used idle session is dropped to make room; only when every one of their sessions is running a request does a new one get HTTP 429 (`ai.session_limit_per_user`). When `MaxSessions` is reached, an idle extra session of a user who holds several is dropped; if there's none, a new session gets HTTP 429 (`ai.session_limit_exceeded`), as do new anonymous sessions past `MaxAnonymousSessions`. A value of 0 or less removes a cap.
 
-### Custom chat sessions
+### Custom chat sessions (Preview) {#custom-chat-sessions}
+
+:::info Preview
+
+The chat session resolver (`IChatSessionResolver` on ASP.NET, the `chatSessionResolver` callback on Node.js and Java) is a preview feature. It works as described below, but its names and shapes may still change.
+
+:::
 
 A chat session resolver splits a user's conversation into several sessions. It returns a key for each request, for example the datasource id for one conversation per datasource, or a workspace your user context provider read from a request header. Requests that resolve to the same key share a conversation.
 
@@ -311,7 +317,7 @@ IRevealServer revealServer = new RevealServerBuilder()
 
 The resolver receives the request's user context (with whatever your user context provider put in it), the client `sessionId` and the `datasourceId`. It's called once for each chat request and once for each `DELETE` of a session. Keep in mind:
 
-- **The key is within the user and the session id.** Reveal adds them to it, so two users never share a session, even when the resolver returns the same key for both, and every split stays under one client session id. Return `null` (Node.js also accepts `undefined` or `''`) for the default session, the one used without a resolver.
+- **The key is within the user and the session id.** Reveal adds them to it, so two signed-in users never share a session, even when the resolver returns the same key for both, and every split stays under one client session id. (Anonymous requests are kept apart by the session id alone.) Return `null` (Node.js also accepts `undefined` or `''`) for the default session, the one used without a resolver.
 - **The session id is untrusted client input.** It arrives trimmed, and an id longer than 64 characters is replaced by its SHA-256 hash.
 - **Each split-off session counts against the [limits](#limits).** With one session per datasource, a user holds up to one per datasource in each tab. Raise the limits to match, or users reach them sooner: authenticated users then lose their least recently used idle sessions, and anonymous users get HTTP 429.
 - **Clearing works per resolved session.** Send the `datasourceId` (and anything else your resolver reads) with the `DELETE` to clear one of the split-off sessions. A `DELETE` without one clears only the session the resolver returns for no datasource. On "New chat", `RevealSdkClient` also clears the sessions of the datasources it chatted on under the old session id.
