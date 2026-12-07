@@ -329,3 +329,70 @@ Chat requires a **metadata catalog** to understand your datasource structure. Wh
 See the [Metadata Catalog](./metadata-catalog.md) topic for the full catalog schema, configuration options, and examples.
 
 :::
+
+## Refresh Rate of Generated Dashboards
+
+By default, dashboards the AI generates use Reveal's defaults: each visualization and global filter caches its data for 1440 minutes (24 hours), and the data sources have no refresh rate of their own. Set `DefaultRefreshRate` (in minutes) to use a different rate for generated dashboards. The AI applies it to:
+
+- **Visualizations**: the cache expiration of every visualization it generates, including the tables joined into one. This is what controls how often the generated visualizations refresh their data.
+- **Global filters**: the cache expiration of every global filter it generates.
+- **Data sources**: the refresh rate of the dashboard's data sources. Reveal uses it as the starting refresh rate for visualizations added to the dashboard later in the designer.
+
+<Tabs groupId="code" queryString>
+  <TabItem value="aspnet" label="ASP.NET" default>
+
+```json title="appsettings.json"
+{
+  "RevealAI": {
+    "DefaultRefreshRate": 60
+  }
+}
+```
+
+Or in code:
+
+```csharp title="Program.cs"
+builder.Services.AddRevealAI(options => options.DefaultRefreshRate = 60);
+```
+
+  </TabItem>
+
+  <TabItem value="node" label="Node.js">
+
+Pass a `RevealAI` section to `withOptions`. Options the plugin doesn't define itself are forwarded as-is.
+
+```javascript title="server.js"
+revealAI.withOptions({
+    defaultProvider: 'openai',
+    settings: aiSettings,
+    metadataCatalogFile: path.resolve(__dirname, 'Reveal', 'Metadata', 'catalog.json'),
+    RevealAI: {
+        DefaultRefreshRate: 60
+    }
+});
+```
+
+  </TabItem>
+
+  <TabItem value="java" label="Java">
+
+Pass a `RevealAI` section in the `additionalOptions` map.
+
+```java title="Application.java"
+RevealAIPluginOptions aiPluginOptions = new RevealAIPluginOptions(
+        "openai",
+        Path.of("src", "main", "resources", "Reveal", "Metadata", "catalog.json")
+                .toAbsolutePath().normalize().toString(),
+        null,
+        null,
+        Map.of(
+                "settings", aiSettings,
+                "RevealAI", Map.of("DefaultRefreshRate", 60)));
+```
+
+  </TabItem>
+</Tabs>
+
+When `DefaultRefreshRate` isn't set (the default), new content keeps Reveal's defaults. When it's set and a data source already has a refresh rate of its own, the new visualizations and filters on that data source use the data source's rate instead, the same way the designer does.
+
+When the AI edits a dashboard, the visualizations, global filters, joined tables and data sources the edit keeps retain the refresh settings they already had, for example ones set in the designer, whether `DefaultRefreshRate` is set or not. The option applies only to the content the edit adds.
