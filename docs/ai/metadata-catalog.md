@@ -221,7 +221,16 @@ In this example, the AI sees the `Amount` measure, the `Accounts` hierarchy of t
 
 #### Applying a Change
 
-`DiscoveryMode` is applied when metadata is generated. Metadata that was already generated keeps the old tables and fields until it is generated again. After you change a restriction, remove the datasource's generated metadata (by default, the files in the [metadata output folder](#metadata-manager-options) whose names start with the datasource `Id`). The next time metadata generation runs, for example at startup or on the [schedule](#metadata-service-options), the datasource's metadata is generated again with the new restriction.
+`DiscoveryMode` is applied when metadata is generated. Metadata that was already generated keeps the old tables and fields until it is generated again. After you change a restriction, regenerate the datasource with the [Metadata Generation Endpoint](metadata-generation.md): target the whole datasource, with `forceRegeneration`:
+
+```json
+{
+  "targets": [ { "datasourceId": "NorthwindDB" } ],
+  "forceRegeneration": true
+}
+```
+
+The datasource's metadata is deleted and rebuilt with the new restriction; descriptions edited in the generated metadata are lost too (the catalog's own `Description` values stay). When only a table's field list changed, you can target just that table instead, also with `forceRegeneration`, and the rest of the datasource keeps its metadata. Tables that a database restriction now hides are removed only by regenerating the whole datasource. See [How targets are generated](metadata-generation.md#how-targets-are-generated).
 
 ### Provider Types
 
