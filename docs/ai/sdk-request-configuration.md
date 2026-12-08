@@ -97,7 +97,7 @@ Anonymous requests have no user id: the session id alone identifies the conversa
 
 :::
 
-`resetContext()` doesn't change an id you set: it clears that id's session on the server instead.
+`resetContext()` doesn't change an id you set: it clears that id's sessions on the server instead (see [Managing Conversation](/ai/sdk-chat#managing-conversation)).
 
 ## Streaming Requests
 
