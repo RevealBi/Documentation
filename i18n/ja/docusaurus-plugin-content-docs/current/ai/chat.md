@@ -329,3 +329,85 @@ IRevealServer revealServer = new RevealServerBuilder()
 完全なカタログスキーマ、構成オプション、および例については、[メタデータカタログ](./metadata-catalog.md) トピックを参照してください。
 
 :::
+
+## 生成されたダッシュボードの更新頻度 {#refresh-rate-of-generated-dashboards}
+
+Reveal ダッシュボードの各ビジュアライゼーションとグローバル フィルターには、更新設定（ダッシュボード エディターの **データの更新頻度**）があります。これは、取得したデータを Reveal が再利用する時間（分）で、この時間が過ぎるとデータソースに再度クエリを実行します。これはキャッシュの有効期限であり、タイマーではありません。すでに開いているダッシュボードが自動的に更新されることはありません。データの有効期限が切れた後、次にビジュアライゼーションが読み込まれるときに、Reveal がデータを再取得します。
+
+AI が生成するダッシュボードには Reveal のデフォルト値である 1440 分（1 日に 1 回）が使用され、そのデータソースには独自の更新頻度は設定されません。別の頻度を使用するには、`DefaultRefreshRate` を（分単位で）設定します。AI はこの値を次の項目に適用します:
+
+- **ビジュアライゼーション**: AI が生成するすべてのビジュアライゼーション（ビジュアライゼーションに結合されたテーブルを含む）のキャッシュの有効期限。
+- **グローバル フィルター**: AI が生成するすべてのグローバル フィルターのキャッシュの有効期限。
+- **データソース**: ダッシュボードのデータソースの更新頻度。ダッシュボード エディターは、後でダッシュボードに追加されるビジュアライゼーションの初期の更新設定として、この値を使用します。
+
+値が `0`（ダッシュボード エディターの **常に**）の場合、Reveal は以前のデータを再利用せず、ビジュアライゼーションが読み込まれるたびにデータソースにクエリを実行します。負の値は使用できません。アプリケーションの起動時にオプションの検証が失敗します。Reveal のデフォルト値を維持するには、`DefaultRefreshRate` を設定しないままにします（デフォルト）。
+
+<Tabs groupId="code" queryString>
+  <TabItem value="aspnet" label="ASP.NET" default>
+
+```json title="appsettings.json"
+{
+  "RevealAI": {
+    "DefaultRefreshRate": 60
+  }
+}
+```
+
+または、コードで設定します:
+
+```csharp title="Program.cs"
+builder.Services.AddRevealAI(options => options.DefaultRefreshRate = 60);
+```
+
+  </TabItem>
+
+  <TabItem value="node" label="Node.js">
+
+`withOptions` に `RevealAI` セクションを渡します。プラグイン自体が定義していないオプションは、そのまま転送されます。
+
+```javascript title="server.js"
+revealAI.withOptions({
+    defaultProvider: 'openai',
+    settings: aiSettings,
+    metadataCatalogFile: path.resolve(__dirname, 'Reveal', 'Metadata', 'catalog.json'),
+    RevealAI: {
+        DefaultRefreshRate: 60
+    }
+});
+```
+
+  </TabItem>
+
+  <TabItem value="java" label="Java">
+
+`additionalOptions` マップで `RevealAI` セクションを渡します。
+
+```java title="Application.java"
+RevealAIPluginOptions aiPluginOptions = new RevealAIPluginOptions(
+        "openai",
+        Path.of("src", "main", "resources", "Reveal", "Metadata", "catalog.json")
+                .toAbsolutePath().normalize().toString(),
+        null,
+        null,
+        Map.of(
+                "settings", aiSettings,
+                "RevealAI", Map.of("DefaultRefreshRate", 60)));
+```
+
+  </TabItem>
+</Tabs>
+
+### 適用される更新頻度 {#which-rate-applies}
+
+`DefaultRefreshRate` が設定されている場合、AI が生成するコンテンツの更新頻度は次のように決まります:
+
+1. 独自の更新頻度がすでに設定されているデータソース（編集中のダッシュボードから引き継がれたものなど）はその頻度を保持し、そのデータソース上の新しいビジュアライゼーションとグローバル フィルターにもその頻度が使用されます。これは、ダッシュボード エディターがデータソースに基づいて新しいビジュアライゼーションを設定する方法と同じです。
+2. その他のデータソースと、そのデータソース上の新しいビジュアライゼーションとグローバル フィルターには、`DefaultRefreshRate` が適用されます。
+
+`DefaultRefreshRate` が設定されていない場合、データソースに独自の更新頻度が設定されていても、新しいビジュアライゼーションとグローバル フィルターには Reveal のデフォルト値である 1440 分が適用されます。また、AI はデータソースの更新頻度を変更しません。
+
+### AI による編集 {#ai-edits}
+
+AI がダッシュボードを編集する場合、編集後も残るビジュアライゼーション、グローバル フィルター、結合されたテーブル、データソースは、`DefaultRefreshRate` が設定されているかどうかにかかわらず、編集の基になるダッシュボードでの更新設定を保持します。上記のルールに従うのは、編集によって追加されるコンテンツのみです。
+
+編集の基になるのは、リクエストの `dashboard` パラメーターで送信されたダッシュボードです。このパラメーターがない場合は、セッションで最後に生成されたダッシュボードが基になります。それ以降にダッシュボード エディターで行った変更（更新設定を含む）を保持するには、編集リクエストで現在のダッシュボードを送信します（[ダッシュボードコンテキスト](/ai/sdk-chat#dashboard-context) を参照）。
