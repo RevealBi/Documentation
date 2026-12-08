@@ -49,12 +49,16 @@ Google プロバイダーは `reveal-sdk-ai` に含まれているため、基�
 
 ## 設定 {#configuration}
 
+Google プロバイダーは、`google` という名前の**プロバイダー接続**（プロジェクト、ロケーション、認証情報）を登録します。Gemini モデルとその生成設定は**プロファイル**で選択します。クライアントが選択するのはプロファイルであり、モデルを直接選択することはありません。この 2 つの関係については、[AI プロバイダーとプロファイル](providers-overview.md)を参照してください。
+
+明示的なプロファイルも[動的](byok.md)プロファイルも定義しない場合、Reveal は `gemini-3.5-flash` を使用する `google` という名前のデフォルト プロファイルを作成します。
+
 ### 基本セットアップ {#basic-setup}
 
 <Tabs groupId="code" queryString>
   <TabItem value="aspnet" label="ASP.NET" default>
 
-`Program.cs` で Google Gemini プロバイダーを追加します：
+`Program.cs` で Google 接続とプロファイルを登録します：
 
 ```csharp title="Program.cs"
 using Reveal.Sdk;
@@ -65,11 +69,18 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers().AddReveal();
 
 builder.Services.AddRevealAI()
+    .UseMetadataCatalogFile("config/catalog.json")
     .AddGoogle(options =>
     {
         options.ProjectId = "your-gcp-project-id";
         options.CredentialsPath = "/path/to/credentials.json";
-    });
+    })
+    .AddProfile("default", p =>
+    {
+        p.Provider = "google";
+        p.Model = "gemini-3.5-flash";
+    })
+    .SetDefaultProfile("default");
 
 var app = builder.Build();
 app.MapControllers();
@@ -80,25 +91,29 @@ app.Run();
 
   <TabItem value="node" label="Node.js">
 
-`settings` オブジェクトの `google` キーに Google の設定を渡します：
+`providers` で Google 接続を宣言し、`profiles` でその接続を使用するプロファイルを宣言します：
 
 ```javascript title="server.js"
+const path = require('path');
 const reveal = require('reveal-sdk-node');
 const revealAI = require('reveal-sdk-node-ai');
 const express = require('express');
 
-const aiSettings = {
-    google: {
-        ProjectId: process.env.GCP_PROJECT_ID,
-        CredentialsPath: '/path/to/credentials.json'
-    }
-};
-
 const revealOptions = {
     plugins: [
         revealAI.withOptions({
-            defaultProvider: 'google',
-            settings: aiSettings
+            metadataCatalogFile: path.resolve(__dirname, 'config', 'catalog.json'),
+            providers: {
+                google: {
+                    type: 'Google',
+                    projectId: process.env.GCP_PROJECT_ID,
+                    credentialsPath: '/path/to/credentials.json'
+                }
+            },
+            profiles: {
+                default: { provider: 'google', model: 'gemini-3.5-flash' }
+            },
+            defaultProfile: 'default'
         })
     ]
 };
@@ -112,7 +127,7 @@ app.listen(5111);
 
   <TabItem value="java" label="Java">
 
-`settings` マップの `google` キーに Google の設定を渡し、プラグインを登録します：
+`addProvider` で Google 接続を追加し、`addProfile` でその接続を使用するプロファイルを追加してから、プラグインを登録します：
 
 ```java title="Application.java"
 import io.revealbi.ai.RevealAIPlugin;
@@ -122,17 +137,15 @@ import io.revealbi.core.RevealServerBuilder;
 
 import java.util.Map;
 
-Map<String, Object> aiSettings = Map.of(
-        "google", Map.of(
-                "ProjectId", System.getenv("GCP_PROJECT_ID"),
-                "CredentialsPath", "/path/to/credentials.json"));
-
-RevealAIPluginOptions aiPluginOptions = new RevealAIPluginOptions(
-        "google",
-        "config/catalog.json",
-        null,
-        null,
-        Map.of("settings", aiSettings));
+RevealAIPluginOptions aiPluginOptions = RevealAIPluginOptions.builder()
+        .metadataCatalogFile("config/catalog.json")
+        .addProvider("google", Map.of(
+                "type", "Google",
+                "projectId", System.getenv("GCP_PROJECT_ID"),
+                "credentialsPath", "/path/to/credentials.json"))
+        .addProfile("default", Map.of("provider", "google", "model", "gemini-3.5-flash"))
+        .defaultProfile("default")
+        .build();
 
 IRevealServer revealServer = new RevealServerBuilder()
         .addPlugin(RevealAIPlugin.withOptions(aiPluginOptions))
@@ -142,30 +155,44 @@ IRevealServer revealServer = new RevealServerBuilder()
   </TabItem>
 </Tabs>
 
+どのセットアップでも、AI が使用できるデータソースを定義する[メタデータカタログ](metadata-catalog.md)のソースが必要です。ASP.NET では `UseMetadataCatalogFile`、Node.js と Java では `metadataCatalogFile` を使用します。ソースがないと、Node.js と Java のプラグインは起動時に「No metadata catalog source configured」というエラーで停止します。
+
 ### 設定ファイルの使用 {#using-a-configuration-file}
 
 <Tabs groupId="code" queryString>
   <TabItem value="aspnet" label="ASP.NET" default>
 
-プロバイダーは `RevealAI:Google` 設定セクションに自動的にバインドされます：
+プロバイダーは `RevealAI:Providers:google` 設定セクションに、プロファイルは `RevealAI:Profiles` にバインドされます：
 
 ```json title="appsettings.json"
 {
   "RevealAI": {
-    "Google": {
-      "ProjectId": "your-gcp-project-id",
-      "CredentialsPath": "/path/to/credentials.json",
-      "Location": "us-central1",
-      "Model": "gemini-2.5-pro"
-    }
+    "Providers": {
+      "google": {
+        "ProjectId": "your-gcp-project-id",
+        "CredentialsPath": "/path/to/credentials.json",
+        "Location": "global"
+      }
+    },
+    "Profiles": {
+      "default": {
+        "Provider": "google",
+        "Model": "gemini-3.5-flash",
+        "Temperature": 0,
+        "MaxOutputTokens": 8192,
+        "AdditionalProperties": { "topK": 32 }
+      }
+    },
+    "DefaultProfile": "default"
   }
 }
 ```
 
-設定バインディングを使用する場合、コードでのオプション設定は不要です：
+設定バインディングを使用する場合、コードで追加するのはカタログソースのみです。カタログソースには対応する設定キーがありません：
 
 ```csharp
 builder.Services.AddRevealAI()
+    .UseMetadataCatalogFile("config/catalog.json")
     .AddGoogle();
 ```
 
@@ -176,14 +203,27 @@ builder.Services.AddRevealAI()
 Node.js は `appsettings.json` にバインドしません。設定は環境変数、シークレット マネージャー、またはローカルの設定ファイルから読み込み、インラインで渡してください：
 
 ```javascript title="server.js"
-const aiSettings = {
-    google: {
-        ProjectId: process.env.GCP_PROJECT_ID,
-        CredentialsPath: '/path/to/credentials.json',
-        Location: 'us-central1',
-        Model: 'gemini-2.5-pro'
-    }
-};
+revealAI.withOptions({
+    metadataCatalogFile: path.resolve(__dirname, 'config', 'catalog.json'),
+    providers: {
+        google: {
+            type: 'Google',
+            projectId: process.env.GCP_PROJECT_ID,
+            credentialsPath: '/path/to/credentials.json',
+            location: 'global'
+        }
+    },
+    profiles: {
+        default: {
+            provider: 'google',
+            model: 'gemini-3.5-flash',
+            temperature: 0,
+            maxOutputTokens: 8192,
+            additionalProperties: { topK: 32 }
+        }
+    },
+    defaultProfile: 'default'
+});
 ```
 
   </TabItem>
@@ -193,33 +233,81 @@ const aiSettings = {
 Java は `appsettings.json` にバインドしません。設定は環境変数、シークレット マネージャー、またはローカルの設定ファイルから読み込み、インラインで渡してください：
 
 ```java title="Application.java"
-Map<String, Object> aiSettings = Map.of(
-        "google", Map.of(
-                "ProjectId", System.getenv("GCP_PROJECT_ID"),
-                "CredentialsPath", "/path/to/credentials.json",
-                "Location", "us-central1",
-                "Model", "gemini-2.5-pro"));
+RevealAIPluginOptions aiPluginOptions = RevealAIPluginOptions.builder()
+        .metadataCatalogFile("config/catalog.json")
+        .addProvider("google", Map.of(
+                "type", "Google",
+                "projectId", System.getenv("GCP_PROJECT_ID"),
+                "credentialsPath", "/path/to/credentials.json",
+                "location", "global"))
+        .addProfile("default", Map.of(
+                "provider", "google",
+                "model", "gemini-3.5-flash",
+                "temperature", 0,
+                "maxOutputTokens", 8192,
+                "additionalProperties", Map.of("topK", 32)))
+        .defaultProfile("default")
+        .build();
 ```
 
   </TabItem>
 </Tabs>
 
+### レガシー設定 {#legacy-configuration}
+
+以前のバージョンでは、モデルとその生成設定を Google 接続で設定していました。`AddGoogle` のオプションまたは `RevealAI:Google` セクションの `Model`、`Temperature`、`MaxTokens`、`TopP`、`TopK`、および Node.js と Java の `defaultProvider` と `settings` プラグイン オプションです。この設定は引き続き動作しますが、非推奨です。独自のプロファイル（明示的または動的）を定義していない限り、Reveal はこの設定を `google` という名前のプロファイルに変換します。
+
+`Model` を指定しないレガシー設定では、`gemini-3.5-flash` が使用されます。以前のバージョンの Google プロバイダーのデフォルトは `gemini-2.5-pro` でしたが、このモデルは 2026 年 10 月 20 日に Google によって提供終了となったため、アップグレード後にこのデフォルトを維持することはできません。このデフォルトに依存していた場合は、`Model`（またはプロファイルの `Model`）を[利用可能なモデル](#available-models)に記載されている現行のモデルに設定してください。
+
+:::caution 段階的な移行
+
+自動生成される `google` プロファイルは、明示的なプロファイルも動的プロファイルも定義していない間のみ存在します。最初の `AddProfile`、`RevealAI:Profiles` のエントリ、または動的プロファイルを追加すると、このプロファイルは削除されるため、引き続き `google` を選択しているクライアントやインテントのマッピングは解決できなくなります。移行中は、`Model` に設定していたモデルを使用する `google` という名前のプロファイルを自分で定義してください。
+
+:::
+
+プロファイルに移行するには、接続オプション（`ProjectId`、認証情報、`Location`、`Publisher`、`NetworkTimeout`）は接続に残し、モデルの設定をプロファイルに移動します：
+
+| レガシーの接続オプション | プロファイルの設定 |
+|---|---|
+| `Model` | `Model` |
+| `Temperature` | `Temperature` |
+| `MaxTokens` | `MaxOutputTokens` |
+| `TopP` | `TopP` |
+| `TopK` | `AdditionalProperties["topK"]` |
+
+ASP.NET では、レガシーの `RevealAI:Google` セクションも `RevealAI:Providers:google` と並行して引き続きバインドされます。両方で同じオプションが設定されている場合は、`RevealAI:Providers:google` が優先されます。Node.js と Java では、プラグイン オプションで新しいオプション（Node.js では `providers`、`profiles`、`intents`、`defaultProfile`、`dynamicProfiles`、Java では `addProvider`、`addProfile`、`mapIntent`、`defaultProfile`、`addDynamicProfile`）のいずれかを使用すると、レガシーの `settings` は無視されます。
+
 ## オプション {#options}
 
-オプション名はすべてのサーバー プラットフォームで共通です。ASP.NET では厳密に型指定された `options` オブジェクトで設定し、Node.js と Java では `google` 設定マップのキーとして設定します。
+### 接続オプション {#connection-options}
+
+オプション名はすべてのサーバー プラットフォームで共通です。ASP.NET では厳密に型指定された `options` オブジェクトまたは `RevealAI:Providers:google` セクションで設定し、Node.js と Java では `google` プロバイダーのエントリで設定します。
 
 | プロパティ | 型 | デフォルト | 説明 |
 |----------|------|---------|-------------|
 | `ProjectId` | `string` | `""` | **必須。** Google Cloud プロジェクト ID。 |
 | `CredentialsPath` | `string` | `""` | サービスアカウントの JSON キー ファイルのパス。`ServiceAccountJson` とどちらか一方のみを設定します。 |
 | `ServiceAccountJson` | `string` | `""` | サービスアカウントの JSON キー ファイルの内容。シークレット マネージャーや環境変数でキーを管理する場合に使用します。`CredentialsPath` とどちらか一方のみを設定します。[キーを JSON で渡す](#passing-the-key-as-json)を参照してください。 |
-| `Location` | `string` | `"us-central1"` | モデルの Google Cloud リージョン。 |
+| `Location` | `string` | `"global"` | Vertex AI がリクエストを処理する場所：`global`、マルチリージョン（`us` または `eu`）、または `europe-west2` などの単一リージョン。[ロケーション](#locations)を参照してください。 |
 | `Publisher` | `string` | `"google"` | モデルのパブリッシャー。 |
-| `Model` | `string` | `"gemini-2.5-pro"` | 使用する Gemini モデル。 |
-| `Temperature` | `float` | `0` | ランダム性を制御（0.0 〜 2.0）。低い値ほど決定論的です。 |
-| `MaxTokens` | `int` | `32768` | レスポンスで生成するトークンの最大数。 |
-| `TopP` | `float` | `1` | Nucleus サンプリングパラメータ（0.0 〜 1.0）。 |
-| `TopK` | `float` | `32` | Top-K サンプリングパラメータ。考慮するトップトークン数を制御します。 |
+| `NetworkTimeout` | `int` | *（なし）* | Vertex AI の呼び出しに対するリクエストごとのタイムアウト（秒、省略可能）。設定する場合は 0 より大きい値にする必要があります。 |
+
+`CredentialsPath` と `ServiceAccountJson` のどちらも設定しない場合、プロバイダーは[アプリケーションのデフォルト認証情報](#setting-up-credentials)を使用します。
+
+### プロファイルの設定 {#profile-settings}
+
+これらは Google 接続を使用するプロファイルで設定します。`DisplayName` や `Description` など、すべてのプロファイルに共通する設定については、[AI プロバイダーとプロファイル](providers-overview.md#profiles)を参照してください。
+
+| 設定 | 説明 |
+|---------|-------------|
+| `Provider` | **必須。** 接続の名前。別の名前で登録した場合を除き、`google` です。 |
+| `Model` | **必須。** `gemini-3.5-flash` などの Gemini モデル ID。[利用可能なモデル](#available-models)を参照してください。 |
+| `Temperature` | ランダム性を制御（0.0 〜 2.0）。低い値ほど決定論的です。 |
+| `MaxOutputTokens` | レスポンスで生成するトークンの最大数。 |
+| `TopP` | Nucleus サンプリングパラメータ（0.0 〜 1.0）。 |
+| `AdditionalProperties["topK"]` | Gemini の Top-K サンプリングパラメータ。考慮する上位トークンの数を指定します。 |
+
+プロファイルで設定しない項目には、モデル自体のデフォルト値が使用されます。明示的なプロファイルも動的プロファイルも定義しない場合に Reveal が作成するデフォルト プロファイルでは、`Temperature` は 0、`MaxOutputTokens` は 32768、`TopP` は 1、`topK` は 32 です。
 
 ## Google Cloud の前提条件 {#google-cloud-prerequisites}
 
@@ -260,6 +348,7 @@ Google Gemini プロバイダーを使用する前に、以下が必要です：
 
 ```csharp title="Program.cs"
 builder.Services.AddRevealAI()
+    .UseMetadataCatalogFile("config/catalog.json")
     .AddGoogle(options =>
     {
         options.ProjectId = "your-gcp-project-id";
@@ -272,7 +361,7 @@ builder.Services.AddRevealAI()
 - **User Secrets**（およびその他の JSON 設定）ではコロンを使用します：`RevealAI:Providers:google:ServiceAccountJson`。
 - **環境変数**ではダブル アンダースコアを使用します。ダブル アンダースコアをコロンに変換するのは環境変数プロバイダーだけです：`RevealAI__Providers__google__ServiceAccountJson`。
 
-レガシーの `RevealAI:Google:ServiceAccountJson` と `RevealAI__Google__ServiceAccountJson` という名前もバインドされます。それ以外の名前でキーを設定してもエラーにはなりません。`ServiceAccountJson` は空のままとなり、プロバイダーはアプリケーションのデフォルト認証情報にフォールバックします。たとえば、キー ファイルの内容を User Secrets に保存するには、次のようにします：
+レガシーのセクション（[レガシー設定](#legacy-configuration)を参照）の `RevealAI:Google:ServiceAccountJson` と `RevealAI__Google__ServiceAccountJson` という名前もバインドされます。それ以外の名前でキーを設定してもエラーにはなりません。`ServiceAccountJson` は空のままとなり、プロバイダーはアプリケーションのデフォルト認証情報にフォールバックします。たとえば、キー ファイルの内容を User Secrets に保存するには、次のようにします：
 
 ```bash
 dotnet user-secrets set "RevealAI:Providers:google:ServiceAccountJson" "$(cat /path/to/credentials.json)"
@@ -288,6 +377,7 @@ ASP.NET はすべての設定ソースをマージし、上記のコードはそ
 
 ```javascript title="server.js"
 revealAI.withOptions({
+    metadataCatalogFile: path.resolve(__dirname, 'config', 'catalog.json'),
     providers: {
         google: {
             type: 'Google',
@@ -324,6 +414,7 @@ const aiSettings = {
 
 ```java title="Application.java"
 RevealAIPluginOptions aiPluginOptions = RevealAIPluginOptions.builder()
+        .metadataCatalogFile("config/catalog.json")
         .addProvider("google", Map.of(
                 "type", "Google",
                 "projectId", System.getenv("GCP_PROJECT_ID"),
@@ -354,22 +445,26 @@ Map<String, Object> aiSettings = Map.of(
 
 | モデル | 説明 |
 |-------|-------------|
-| `gemini-2.5-pro` | 最も高性能な Gemini モデル（デフォルト） |
-| `gemini-2.5-flash` | ほとんどのタスクに高速で効率的 |
-| `gemini-2.0-flash` | 前世代の高速モデル |
+| `gemini-3.5-flash` | 推奨。プロファイルを定義しない場合に Reveal が作成するデフォルト プロファイルのモデル |
+| `gemini-3.5-flash-lite` | 軽いワークロード向けの低コストなモデル |
+| `gemini-3.8-flash` | 長い複数ステップのタスク向けの新しい Flash モデル |
+
+Google は Gemini モデルの追加と提供終了を定期的に行っており（2.5 モデルは 2026 年 10 月 20 日に提供終了）、利用できるモデルはロケーションによって異なります。現行のモデルとその提供終了日については、Google の [Gemini モデルのバージョン](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-versions)を参照してください。複数のモデルを使用するには、モデルごとにプロファイルを定義します：
 
 <Tabs groupId="code" queryString>
   <TabItem value="aspnet" label="ASP.NET" default>
 
 ```csharp
 builder.Services.AddRevealAI()
+    .UseMetadataCatalogFile("config/catalog.json")
     .AddGoogle(options =>
     {
         options.ProjectId = "your-project-id";
         options.CredentialsPath = "/path/to/credentials.json";
-        options.Model = "gemini-2.5-flash";
-        options.Location = "us-east1";
-    });
+    })
+    .AddProfile("fast", p => { p.Provider = "google"; p.Model = "gemini-3.5-flash"; })
+    .AddProfile("lite", p => { p.Provider = "google"; p.Model = "gemini-3.5-flash-lite"; })
+    .SetDefaultProfile("fast");
 ```
 
   </TabItem>
@@ -377,14 +472,21 @@ builder.Services.AddRevealAI()
   <TabItem value="node" label="Node.js">
 
 ```javascript
-const aiSettings = {
-    google: {
-        ProjectId: 'your-project-id',
-        CredentialsPath: '/path/to/credentials.json',
-        Model: 'gemini-2.5-flash',
-        Location: 'us-east1'
-    }
-};
+revealAI.withOptions({
+    metadataCatalogFile: path.resolve(__dirname, 'config', 'catalog.json'),
+    providers: {
+        google: {
+            type: 'Google',
+            projectId: 'your-project-id',
+            credentialsPath: '/path/to/credentials.json'
+        }
+    },
+    profiles: {
+        fast: { provider: 'google', model: 'gemini-3.5-flash' },
+        lite: { provider: 'google', model: 'gemini-3.5-flash-lite' }
+    },
+    defaultProfile: 'fast'
+});
 ```
 
   </TabItem>
@@ -392,28 +494,42 @@ const aiSettings = {
   <TabItem value="java" label="Java">
 
 ```java
-Map<String, Object> aiSettings = Map.of(
-        "google", Map.of(
-                "ProjectId", "your-project-id",
-                "CredentialsPath", "/path/to/credentials.json",
-                "Model", "gemini-2.5-flash",
-                "Location", "us-east1"));
+RevealAIPluginOptions aiPluginOptions = RevealAIPluginOptions.builder()
+        .metadataCatalogFile("config/catalog.json")
+        .addProvider("google", Map.of(
+                "type", "Google",
+                "projectId", "your-project-id",
+                "credentialsPath", "/path/to/credentials.json"))
+        .addProfile("fast", Map.of("provider", "google", "model", "gemini-3.5-flash"))
+        .addProfile("lite", Map.of("provider", "google", "model", "gemini-3.5-flash-lite"))
+        .defaultProfile("fast")
+        .build();
 ```
 
   </TabItem>
 </Tabs>
 
-## リージョン {#regions}
+## ロケーション {#locations}
 
-`Location` オプションは、リクエストを処理する Google Cloud リージョンを決定します。一般的なオプションは以下の通りです：
+`Location` オプションは、Vertex AI がリクエストを処理する場所を設定します。次の 3 種類のロケーションを指定できます：
 
-- `us-central1`（デフォルト）
-- `us-east1`
-- `europe-west1`
-- `asia-northeast1`
-- `global`
+| 種類 | `Location` | エンドポイント |
+|------|------------|----------|
+| グローバル（デフォルト） | `global` | `aiplatform.googleapis.com` |
+| マルチリージョン | `us`、`eu` | `aiplatform.us.rep.googleapis.com`、`aiplatform.eu.rep.googleapis.com` |
+| 単一リージョン | `us-central1`、`europe-west2`、`asia-northeast1` など | `{region}-aiplatform.googleapis.com` |
 
-レイテンシーを低減するために、アプリケーションに近いリージョンを選択してください。
+デフォルトの `global` は、最も多くのモデルを利用できます。新しい Gemini モデルは、最初はグローバル エンドポイントでのみ提供されることがよくあります。データ所在地の要件など、リクエストを特定の地域で処理する必要がある場合は、マルチリージョンまたは単一リージョンを使用してください。
+
+すべてのモデルがすべてのロケーションで利用できるわけではありません。たとえば、`gemini-3.5-flash` は `global` と `us` および `eu` のマルチリージョンで利用できますが、`us-central1` では利用できません。`Location` を設定する前に、Google の [Gemini モデルのバージョン](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-versions)でモデルのページを開き、利用できるロケーションを確認してください。
+
+:::caution アップグレード時はデータ所在地を確認してください
+
+以前のバージョンの SDK では `us-central1` がデフォルトでした。`Location` を設定していない場合、アップグレード後は、これまで `us-central1` に送信されていたリクエストがグローバル エンドポイントに送信されるようになり、Google はそのモデルを利用できる任意のリージョンでリクエストを処理できます。リクエストを特定の地域で処理する必要がある場合は、アップグレードする前に、`Location` をマルチリージョン（`us` または `eu`）か、使用するモデルを提供している単一リージョンに設定してください。
+
+また、以前のバージョンでは `us` と `eu` のマルチリージョンはサポートされていませんでした。それらのバージョンでは、`Location` を `global` か単一リージョンに設定してください。
+
+:::
 
 :::danger 認証情報をコミットしないでください
 
