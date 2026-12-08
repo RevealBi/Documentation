@@ -103,7 +103,7 @@ import TabItem from '@theme/TabItem';
 | プロパティ | 型 | 必須 | 説明 |
 |----------|------|----------|-------------|
 | `Name` | string | はい | データベースの名前 |
-| `DiscoveryMode` | string | いいえ | `"Default"`（すべてのテーブルを検出）または `"Restricted"`（リストされたテーブルのみ）。デフォルトは `"Default"` です。 |
+| `DiscoveryMode` | string | いいえ | `"Default"`（すべてのテーブルを検出）または `"Restricted"`（リストされたテーブルのみ）。デフォルトは `"Default"` です。[テーブルとフィールドの制限](#restricting-tables-and-fields)を参照してください。 |
 | `Tables` | array | いいえ | このデータベース内のテーブルスキーマのリスト |
 
 #### テーブル {#table}
@@ -112,6 +112,7 @@ import TabItem from '@theme/TabItem';
 |----------|------|----------|-------------|
 | `Name` | string | はい | 完全修飾テーブル名（例: `"dbo.Orders"`） |
 | `Description` | string | いいえ | 人間が読める説明。テーブルの内容を AI が理解するのに役立ちます。 |
+| `DiscoveryMode` | string | いいえ | `"Default"`（AI はすべてのフィールドを参照）または `"Restricted"`（AI はリストされたフィールドのみを参照）。デフォルトは `"Default"` です。[テーブルとフィールドの制限](#restricting-tables-and-fields)を参照してください。 |
 | `Fields` | array | いいえ | このテーブル内のフィールドスキーマのリスト |
 
 #### フィールド {#field}
@@ -121,9 +122,106 @@ import TabItem from '@theme/TabItem';
 | `Name` | string | はい | データベース内の実際のカラム名 |
 | `Alias` | string | いいえ | フィールドの表示エイリアス（例: `"OrderDate"` に対して `"Order Date"`） |
 | `Description` | string | いいえ | 人間が読める説明。フィールドが何を表しているかを AI が理解するのに役立ちます。 |
-| `Expression` | string | いいえ | ダッシュボードでこのフィールドを使用するときに実行する計算。テーブル内の既存のフィールドを参照できます。この値を設定すると、このフィールドは AI が選択できる定義済みの計算フィールドになります。`Name` は一意である（テーブル内の既存のフィールドと重複しない）必要があります。 |
+| `Expression` | string | いいえ | ダッシュボードでこのフィールドを使用するときに実行する計算。テーブル内の既存のフィールドを参照できます。この値を設定すると、このフィールドは AI が選択できる定義済みの計算フィールドになります。`Name` は一意である（テーブル内の既存のフィールドと重複しない）必要があります。AI に表示されるのはフィールドの名前、データ型、`Description` であり、式は表示されません。AI がこのフィールドを使用すべき場面を判断できるよう、フィールドが保持する内容（テキスト フィールドの場合は、取り得る値）を記述してください。 |
 | `ExpressionType` | string | `Expression` を設定した場合は必須 | この式に対して作成される計算フィールドの種類: `"CalculatedField"`（事前計算値の場合）または `"PostCalculatedField"`（事後計算値の場合）。 |
 | `DataType` | string | `Expression` を設定した場合は必須 | このフィールドに定義された `Expression` の戻り値のデータ型。指定できる値: `"String"`、`"Number"`、`"Percentage"`、`"Currency"`、`"Date"`、`"DateTime"`、`"Time"`。 |
+
+### テーブルとフィールドの制限 {#restricting-tables-and-fields}
+
+デフォルトでは、AI はデータベース内のすべてのテーブルと、テーブル内のすべてのフィールドを参照できます。AI が参照できる範囲を制限するには、`DiscoveryMode` を使用します:
+
+- **データベース**で `"Restricted"` を指定すると、AI は `Tables` にリストされたテーブルのみを参照します。
+- **テーブル**で `"Restricted"` を指定すると、AI は `Fields` にリストされたフィールドのみを参照します。
+
+この 2 つの設定は互いに独立しています。データベースが `"Restricted"` と `"Default"` のどちらであっても、テーブルはそのフィールドを制限できます。
+
+```json
+{
+  "Datasources": [
+    {
+      "Id": "NorthwindDB",
+      "Provider": "SQLServer",
+      "Databases": [
+        {
+          "Name": "Northwind",
+          "DiscoveryMode": "Restricted",
+          "Tables": [
+            { "Name": "dbo.Orders" },
+            {
+              "Name": "dbo.Employees",
+              "DiscoveryMode": "Restricted",
+              "Fields": [
+                { "Name": "EmployeeID" },
+                { "Name": "FirstName" },
+                { "Name": "LastName" },
+                { "Name": "Title", "Description": "Job title" }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+この例では、AI は `dbo.Orders` テーブルと `dbo.Employees` テーブルのみを参照します。`dbo.Orders` はすべてのフィールドを参照しますが、`dbo.Employees` は 4 つのフィールドのみを参照します。`BirthDate`、`HomePhone`、`Address` などのカラムは AI に説明されないため、ユーザーが名前を指定して要求しても、AI はそれらをダッシュボードで使用できません。
+
+次の点に注意してください:
+
+- **フィールドをリストするだけでは制限されません。** `"Default"` モードでは、`Fields` は説明、エイリアス、計算フィールドを追加するだけで、その他のフィールドはすべて参照可能なままです。リストしないフィールドを非表示にするには、テーブルに `"DiscoveryMode": "Restricted"` を設定します。
+- **制限されたテーブルには `Fields` リストが必要です。** `Fields` のない `"Restricted"` テーブルは、`Tables` のない `"Restricted"` データベースと同様に、何も制限しません。空のリスト（`"Fields": []`）を指定すると、すべてのカラムが非表示になります。
+- **計算フィールドは非表示のカラムを使用できます。** `Expression` で定義されたフィールドは、常に AI が使用できます。計算フィールド（`"ExpressionType": "CalculatedField"`）は、`Salary` をリストから除外したうえでの `[Salary] / 12` のように、非表示のカラムを使用できます。生成されたダッシュボードは計算のために非表示のカラムをクエリしますが、AI がそのカラムを認識することはありません。計算フィールドの式は AI に表示されないため、カラムの名前も非表示のままです。事後計算フィールド（`"PostCalculatedField"`）はウィジェットの値に対して動作するため、リストされたフィールドのみを使用できます。
+- **独自の説明はそのまま使用されます。** カタログのテーブルとフィールドの説明は、そのまま AI に表示されます。説明の中で非表示のカラムに言及しないでください。
+- **名前は大文字と小文字の違いを除いて完全に一致する必要があります。** `"title"` は `Title` カラムに一致しますが、テーブル名には `"dbo.Employees"` のようにスキーマを含める必要があります。データソースのメタデータを生成した後は、サーバー ログを確認してください。どのテーブルにも一致しなかった制限付きテーブル（そのフィールドは参照可能なままになります）、どのカラムにも一致しなかったリスト済みのフィールド、および計算フィールドが使用しているがどのカラムにも一致しないカラムについて、それぞれ警告が記録されます。
+- **これは AI が参照できる範囲を制御するもので、データへのアクセスを制御するものではありません。** Reveal でダッシュボードを編集するユーザーは、引き続きデータソースのカラムを参照できます。
+
+#### キューブ {#cubes}
+
+キューブ プロバイダー（`SSAS` や `SSASHTTP` など）では、`Databases` の各エントリはカタログ、`Tables` の各エントリはキューブを表します。カタログで `"Restricted"` を指定すると、AI はリストされたキューブのみを参照します。キューブで `"Restricted"` を指定すると、AI はリストされたメジャー、ディメンション、階層のみを参照します。これらは一意の名前で指定します:
+
+```json
+{
+  "Datasources": [
+    {
+      "Id": "AdventureWorksCube",
+      "Provider": "SSASHTTP",
+      "Databases": [
+        {
+          "Name": "Adventure Works DW 2008R2",
+          "DiscoveryMode": "Restricted",
+          "Tables": [
+            {
+              "Name": "Finance",
+              "DiscoveryMode": "Restricted",
+              "Fields": [
+                { "Name": "[Measures].[Amount]" },
+                { "Name": "[Account].[Accounts]" },
+                { "Name": "[Date]" }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+階層は一部だけを使用することができないため、キューブは次のようにまとまった単位で制限されます:
+
+| リストする項目 | AI が参照する範囲 |
+|----------|-------------|
+| メジャー（`[Measures].[Amount]`） | そのメジャー |
+| ディメンション（`[Date]`） | そのディメンションと、そのすべての階層、レベル、セット |
+| 階層（`[Account].[Accounts]`） | ディメンション内のその階層と、そのレベルとセット |
+| レベルまたはセット | それ単体では何も参照しません。代わりにその階層またはディメンションをリストしてください。 |
+
+この例では、AI は `Amount` メジャー、`Account` ディメンションの `Accounts` 階層、および `Date` ディメンションのすべてを参照します。`Department` や `Scenario` など、キューブのその他のメジャーとディメンションは非表示になります。
+
+#### 変更の適用 {#applying-a-change}
+
+`DiscoveryMode` はメタデータの生成時に適用されます。すでに生成されたメタデータは、再度生成されるまで以前のテーブルとフィールドを保持します。制限を変更した後は、データソースの生成済みメタデータ（デフォルトでは、[メタデータの出力フォルダー](#metadata-manager-options)内の、名前がデータソースの `Id` で始まるファイル）を削除してください。次にメタデータ生成が実行されると（たとえば起動時や[スケジュール](#metadata-service-options)による実行時）、新しい制限でデータソースのメタデータが再度生成されます。
 
 ### プロバイダータイプ {#provider-types}
 
