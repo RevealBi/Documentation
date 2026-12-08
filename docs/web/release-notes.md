@@ -3,6 +3,35 @@ import TabItem from '@theme/TabItem';
 
 # Release Notes
 
+## Preview
+
+### New Features
+
+- **Data Grid columns can now show their values as images**. On a text field whose values are absolute `http`/`https` URLs or `data:image` URLs, open the **Display** tab of the field settings (called **Link** before this release) and set **Display as** to **Image**. Each column sets its image size (fit to row height, or a custom size from 16 to 400 px), fit, roundness and an alt text that can include field values. Clicking an image opens a larger preview. See [Image Columns](https://help.revealbi.io/user/chart-types/grid-chart/#image-columns).
+- **Server-side PDF, PowerPoint and Image exports embed the images of image columns**. The server downloads each image through your data source provider, which receives it as an `RVWebResourceDataSourceItem` whose data source `Id` starts with `__RevealExportImage:`, and can allow, change or reject it. Without a data source provider, the server downloads every image URL in the data, so allow only the image hosts you trust. If your provider throws for items it doesn't recognize, as recommended in [Row-Level Security](https://help.revealbi.io/web/row-level-security/), handle the image items first, or no image is exported. Exports from the dashboard's **Export** menu show remote images as their URL. See [Image Columns in Exports](https://help.revealbi.io/web/server-export/#image-columns-in-exports).
+- `MaxConcurrentImageDownloads` in the export configuration limits how many images the server downloads at the same time across all exports (4 by default). The new `RefuseRedirects` property of `RVWebResourceDataSource` makes a Web Resource download fail on a redirect instead of following it; image downloads for exports set it to `true`.
+- The Java SDK now reports when the Reveal server stops working, for example when the operating system ends the engine process because memory runs low. `IRevealServer.getStatus()` returns `RUNNING`, `FAILED` or `SHUT_DOWN`, with the reason for a failure, and `IRevealServer.getTermination()` completes once the server stops running. The SDK doesn't restart the engine: report the failure in your application's [health check](https://help.revealbi.io/web/java-health-check/) so your platform restarts the application.
+
+### Improvements
+
+- The ASP.NET SDK packages (`Reveal.Sdk.AspNetCore`, `Reveal.Sdk.Data`, the `Reveal.Sdk.Data.*` data source packages and `Reveal.Sdk.Cache.Redis`) now include a .NET 10 build next to the .NET 8 one. Projects that target .NET 10 use it automatically, and .NET 8 projects keep working unchanged.
+- The Java and Node.js SDKs now run their engine on .NET 10. The engine includes its own runtime, so there is still nothing to install.
+
+### Breaking Changes
+
+#### Java and Node.js
+- On Linux, the engine now requires glibc 2.27 or later, as .NET 10 does (Ubuntu 18.04 or later, for example). Distributions with an older glibc, such as Ubuntu 16.04, can no longer start the engine.
+
+#### ASP.NET
+- In a .NET 10 project, `Reveal.Sdk.AspNetCore` now depends on version 10.0.0 or later of `Microsoft.AspNetCore.Mvc.NewtonsoftJson`, `Microsoft.Extensions.Hosting` and `Microsoft.Extensions.ObjectPool`. A .NET 10 application that references an older version of one of them no longer builds, and fails with `error NU1605: Detected package downgrade`. Update the reference to 10.0.0 or later, or remove it. .NET 8 projects are not affected.
+
+### Bugs
+
+#### Java
+
+- After the engine process stopped, the server answered every request with 503 but gave the application no way to detect it, so health checks kept reporting it as healthy. It now reports the failure through `IRevealServer.getStatus()`.
+- Server-side exports now fail with an `ExportException` when the export fails on the server. Previously, `export` and the `exportTo...` methods that write a file returned the error text in place of the file path. If your code checks the returned path, handle the exception instead, as shown in [Server Export](https://help.revealbi.io/web/server-export/?code=java#example-exporting-on-the-server).
+
 ## 2.3.2 (November 12, 2026)
 
 ### Improvements

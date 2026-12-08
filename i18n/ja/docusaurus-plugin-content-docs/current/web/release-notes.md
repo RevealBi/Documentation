@@ -3,6 +3,35 @@ import TabItem from '@theme/TabItem';
 
 # リリース ノート
 
+## プレビュー
+
+### 新機能
+
+- **データ グリッドの列で、値を画像として表示できるようになりました**。値が絶対 `http`/`https` URL または `data:image` URL であるテキスト フィールドで、フィールド設定の **[表示]** タブ (このリリースより前は **[リンク]**) を開き、**[表示方法]** を **[画像]** に設定します。列ごとに、画像のサイズ (行の高さに合わせる、または 16 ～ 400 px のカスタム サイズ)、フィット、角の丸み、フィールド値を含めることができる代替テキストを設定できます。画像をクリックすると、拡大プレビューが開きます。詳細については、[画像列](https://help.revealbi.io/ja/user/chart-types/grid-chart/#画像列)を参照してください。
+- **サーバー側の PDF、PowerPoint、画像のエクスポートに、画像列の画像が埋め込まれるようになりました**。サーバーは各画像をデータ ソース プロバイダー経由でダウンロードします。プロバイダーは、データ ソースの `Id` が `__RevealExportImage:` で始まる `RVWebResourceDataSourceItem` として画像を受け取り、許可、変更、または拒否できます。データ ソース プロバイダーがない場合、サーバーはデータ内のすべての画像 URL をダウンロードするため、信頼する画像ホストのみを許可してください。[行レベル セキュリティ](https://help.revealbi.io/ja/web/row-level-security/)で推奨しているように、認識しない項目に対してプロバイダーが例外をスローする場合は、先に画像の項目を処理してください。そうしないと、画像はエクスポートされません。ダッシュボードの **[エクスポート]** メニューからのエクスポートでは、リモートの画像は URL として表示されます。詳細については、[エクスポートでの画像列](https://help.revealbi.io/ja/web/server-export/#image-columns-in-exports)を参照してください。
+- エクスポート構成の `MaxConcurrentImageDownloads` は、すべてのエクスポートでサーバーが同時にダウンロードする画像の数を制限します (デフォルトは 4)。`RVWebResourceDataSource` の新しい `RefuseRedirects` プロパティを使用すると、Web リソースのダウンロードはリダイレクトをたどらずに失敗します。エクスポートの画像のダウンロードでは `true` に設定されます。
+- Java SDK が、Reveal サーバーの動作停止 (たとえば、メモリ不足のためにオペレーティング システムがエンジン プロセスを終了した場合) を報告するようになりました。`IRevealServer.getStatus()` は `RUNNING`、`FAILED`、または `SHUT_DOWN` を返し、失敗の場合はその理由も返します。`IRevealServer.getTermination()` はサーバーの実行が停止すると完了します。SDK はエンジンを再起動しません。アプリケーションの[ヘルス チェック](https://help.revealbi.io/ja/web/java-health-check/)で障害を報告し、プラットフォームがアプリケーションを再起動するようにしてください。
+
+### 改善
+
+- ASP.NET SDK のパッケージ (`Reveal.Sdk.AspNetCore`、`Reveal.Sdk.Data`、`Reveal.Sdk.Data.*` データ ソース パッケージ、および `Reveal.Sdk.Cache.Redis`) に、.NET 8 ビルドに加えて .NET 10 ビルドが含まれるようになりました。.NET 10 をターゲットとするプロジェクトは自動的にこのビルドを使用し、.NET 8 プロジェクトは変更なしで引き続き動作します。
+- Java および Node.js SDK のエンジンが .NET 10 で実行されるようになりました。エンジンには独自のランタイムが含まれているため、引き続きインストールするものはありません。
+
+### 重大な変更
+
+#### Java および Node.js
+- Linux では、.NET 10 と同様に、エンジンに glibc 2.27 以降 (たとえば Ubuntu 18.04 以降) が必要になりました。Ubuntu 16.04 など、glibc がそれより古いディストリビューションでは、エンジンを起動できなくなりました。
+
+#### ASP.NET
+- .NET 10 プロジェクトでは、`Reveal.Sdk.AspNetCore` が `Microsoft.AspNetCore.Mvc.NewtonsoftJson`、`Microsoft.Extensions.Hosting`、`Microsoft.Extensions.ObjectPool` のバージョン 10.0.0 以降に依存するようになりました。これらのいずれかの古いバージョンを参照している .NET 10 アプリケーションはビルドできなくなり、`error NU1605: Detected package downgrade` で失敗します。参照を 10.0.0 以降に更新するか、削除してください。.NET 8 プロジェクトは影響を受けません。
+
+### バグ修正
+
+#### Java
+
+- エンジン プロセスの停止後、サーバーはすべてのリクエストに 503 を返していましたが、アプリケーションがそれを検出する方法がなかったため、ヘルス チェックは正常と報告し続けていました。現在は `IRevealServer.getStatus()` で障害を報告します。
+- サーバー側エクスポートがサーバーで失敗した場合、`ExportException` がスローされるようになりました。以前は、ファイルを書き込む `export` および `exportTo...` メソッドが、ファイル パスの代わりにエラー テキストを返していました。返されたパスを確認している場合は、[サーバー エクスポート](https://help.revealbi.io/ja/web/server-export/?code=java#例-サーバーでのエクスポート)の例のように、代わりに例外を処理してください。
+
 ## 2.3.2 (November 12, 2026)
 
 ### 改善

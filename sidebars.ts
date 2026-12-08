@@ -42,6 +42,7 @@ const sidebars: SidebarsConfig = {
         { type: "doc", label: "Accessibility", id: "web/accessibility" },
         { type: "doc", label: "Beta Features", id: "web/beta-features" },
         { type: "doc", label: "Caching", id: "web/caching" },
+        { type: "doc", label: "Java Health Checks", id: "web/java-health-check" },
         { type: "doc", label: "Logging", id: "web/logging" },
         {
           type: "category", label: "Server Export", link: { type: "doc", id: "web/server-export" }, items: [
@@ -332,6 +333,7 @@ const sidebars: SidebarsConfig = {
       type: "category", label: "API Reference", collapsed: false, collapsible: false, className: "sidebar__header", items: [
         { type: "doc", label: "Insights Endpoint", id: "ai/insights" },
         { type: "doc", label: "Chat Endpoint", id: "ai/chat" },
+        { type: "doc", label: "Metadata Generation Endpoint", id: "ai/metadata-generation" },
       ]
     },
 

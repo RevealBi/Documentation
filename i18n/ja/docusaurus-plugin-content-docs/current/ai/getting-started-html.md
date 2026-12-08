@@ -9,14 +9,14 @@ sidebar_label: はじめに - HTML/JavaScript
 
 **所要時間**: 15〜20分
 
-## 構築するもの
+## 構築するもの {#what-youll-build}
 
 以下の機能を備えた Web アプリケーションを構築します:
 - Reveal ダッシュボードの表示
 - ダッシュボードへの AI 搭載コンテキストメニュー項目の追加
 - AI インサイト（サマリー、分析、予測）の生成
 
-## 前提条件
+## 前提条件 {#prerequisites}
 
 始める前に、[システム要件](system-requirements.md)を満たしていることを確認し、以下を準備してください:
 
@@ -24,9 +24,15 @@ sidebar_label: はじめに - HTML/JavaScript
 2. [Reveal SDK AI サーバー](install-server-sdk.md)がインストールされていること
 3. **LLM プロバイダー API キー** - [OpenAI](https://platform.openai.com/api-keys)、[Anthropic](https://platform.anthropic.com/account/keys)、または [Google Cloud](https://cloud.google.com/vertex-ai) から取得
 
-## ステップ 1: ASP.NET Core サーバーの作成
+:::info その他のサーバープラットフォーム
 
-### 1.1 新しい ASP.NET Core Web API プロジェクトの作成
+このガイドではサーバーに ASP.NET Core を使用します。Reveal SDK AI サーバーは **Node.js** および **Java** でも利用できます。同等のインストールと設定の手順については、[サーバー SDK のインストール](install-server-sdk.md)を参照してください。以下の HTML/JavaScript クライアントは、どのサーバーを選択しても同じです。
+
+:::
+
+## ステップ 1: ASP.NET Core サーバーの作成 {#step-1-create-the-aspnet-core-server}
+
+### 1.1 新しい ASP.NET Core Web API プロジェクトの作成 {#11-create-a-new-aspnet-core-web-api-project}
 
 ターミナルを開き、以下を実行します:
 
@@ -35,7 +41,7 @@ dotnet new webapi -n RevealAiServer
 cd RevealAiServer
 ```
 
-### 1.2 AI NuGet パッケージのインストール
+### 1.2 AI NuGet パッケージのインストール {#12-install-the-ai-nuget-package}
 
 Reveal AI パッケージをインストールします（Reveal.Sdk.AspNetCore が自動的に含まれます）:
 
@@ -43,7 +49,7 @@ Reveal AI パッケージをインストールします（Reveal.Sdk.AspNetCore 
 dotnet add package Reveal.Sdk.AI.AspNetCore
 ```
 
-### 1.3 サーバーの設定
+### 1.3 サーバーの設定 {#13-configure-the-server}
 
 `Program.cs` を開き、内容を以下に置き換えます:
 
@@ -85,7 +91,7 @@ app.MapControllers();
 app.Run();
 ```
 
-### 1.4 API キーの設定
+### 1.4 API キーの設定 {#14-configure-your-api-key}
 
 **オプション A: appsettings.json を使用する方法**（本番環境には非推奨）
 
@@ -121,7 +127,7 @@ API キーをソース管理にコミットしないでください。常に Use
 
 :::
 
-### 1.5 DataSource プロバイダーの作成
+### 1.5 DataSource プロバイダーの作成 {#15-create-a-datasource-provider}
 
 Reveal SDK にはデータソースプロバイダーが必要です。このサンプルでは、データソースをそのまま返すだけの最小限のプロバイダーを作成します。
 
@@ -151,7 +157,7 @@ public class DataSourceProvider : IRVDataSourceProvider
 }
 ```
 
-### 1.6 サンプルダッシュボードとデータの追加
+### 1.6 サンプルダッシュボードとデータの追加 {#16-add-the-sample-dashboard-and-data}
 
 プロジェクトルートに必要なフォルダを作成します:
 
@@ -182,7 +188,7 @@ RevealAiServer/
 └── Program.cs
 ```
 
-### 1.7 サーバーの起動
+### 1.7 サーバーの起動 {#17-run-the-server}
 
 ```bash
 dotnet run
@@ -190,9 +196,9 @@ dotnet run
 
 サーバーが `https://localhost:5111`（または類似の URL）で起動します。この URL はクライアントで使用するため、メモしておいてください。
 
-## ステップ 2: HTML クライアントの作成
+## ステップ 2: HTML クライアントの作成 {#step-2-create-the-html-client}
 
-### 2.1 index.html の作成
+### 2.1 index.html の作成 {#21-create-indexhtml}
 
 プロジェクトルート（または別の `client` フォルダ）に新しいファイル `index.html` を作成します:
 
@@ -271,9 +277,9 @@ dotnet run
 </html>
 ```
 
-## ステップ 3: アプリケーションの実行
+## ステップ 3: アプリケーションの実行 {#step-3-run-the-application}
 
-### 3.1 サーバーの起動
+### 3.1 サーバーの起動 {#31-start-the-server}
 
 まだ起動していない場合:
 
@@ -281,14 +287,14 @@ dotnet run
 dotnet run
 ```
 
-### 3.2 クライアントを開く
+### 3.2 クライアントを開く {#32-open-the-client}
 
 `index.html` を Web ブラウザで開きます。以下の方法があります:
 
 - VS Code の Live Server 拡張機能を使用する
 - ファイルをダブルクリックする
 
-### 3.3 AI インサイトのテスト
+### 3.3 AI インサイトのテスト {#33-test-the-ai-insights}
 
 1. ダッシュボードが読み込まれるまで待ちます
 2. ダッシュボードのオーバーフローメニュー（ケバブアイコン）をクリックします
