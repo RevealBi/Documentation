@@ -332,11 +332,15 @@ See the [Metadata Catalog](./metadata-catalog.md) topic for the full catalog sch
 
 ## Refresh Rate of Generated Dashboards
 
-By default, dashboards the AI generates use Reveal's defaults: each visualization and global filter caches its data for 1440 minutes (24 hours), and the data sources have no refresh rate of their own. Set `DefaultRefreshRate` (in minutes) to use a different rate for generated dashboards. The AI applies it to:
+Each visualization and global filter in a Reveal dashboard has a refresh setting (**Refresh Data** in the designer): how many minutes Reveal reuses the data it fetched before it queries the data source again. It's a cache expiration, not a timer. A dashboard that's already open doesn't refresh by itself: Reveal fetches the data again the next time a visualization loads after its data has expired.
 
-- **Visualizations**: the cache expiration of every visualization it generates, including the tables joined into one. This is what controls how often the generated visualizations refresh their data.
+Dashboards the AI generates use Reveal's default of 1440 minutes (once a day), and their data sources have no refresh rate of their own. Set `DefaultRefreshRate` (in minutes) to use a different rate. The AI applies it to:
+
+- **Visualizations**: the cache expiration of every visualization it generates, including the tables joined into one.
 - **Global filters**: the cache expiration of every global filter it generates.
-- **Data sources**: the refresh rate of the dashboard's data sources. Reveal uses it as the starting refresh rate for visualizations added to the dashboard later in the designer.
+- **Data sources**: the refresh rate of the dashboard's data sources. The designer uses it as the starting refresh setting for the visualizations added to the dashboard later.
+
+A value of `0` (**Always** in the designer) makes Reveal query the data source every time a visualization loads, without reusing earlier data. Negative values aren't allowed: the options fail validation when the application starts. Leave `DefaultRefreshRate` unset (the default) to keep Reveal's defaults.
 
 <Tabs groupId="code" queryString>
   <TabItem value="aspnet" label="ASP.NET" default>
@@ -393,6 +397,17 @@ RevealAIPluginOptions aiPluginOptions = new RevealAIPluginOptions(
   </TabItem>
 </Tabs>
 
-When `DefaultRefreshRate` isn't set (the default), new content keeps Reveal's defaults. When it's set and a data source already has a refresh rate of its own, the new visualizations and filters on that data source use the data source's rate instead, the same way the designer does.
+### Which Rate Applies
 
-When the AI edits a dashboard, the visualizations, global filters, joined tables and data sources the edit keeps retain the refresh settings they already had, for example ones set in the designer, whether `DefaultRefreshRate` is set or not. The option applies only to the content the edit adds.
+When `DefaultRefreshRate` is set, the content the AI generates gets its rate this way:
+
+1. A data source that already has a refresh rate of its own (for example, one kept from the dashboard being edited) keeps it, and the new visualizations and global filters on that data source use that rate, the same way the designer sets up new visualizations from their data source.
+2. Any other data source, and the new visualizations and global filters on it, get `DefaultRefreshRate`.
+
+When `DefaultRefreshRate` isn't set, new visualizations and global filters keep Reveal's default of 1440 minutes, even on a data source that has a refresh rate of its own, and the AI doesn't change the data sources' refresh rates.
+
+### AI Edits
+
+When the AI edits a dashboard, the visualizations, global filters, joined tables and data sources the edit keeps retain the refresh settings they had in the dashboard the edit starts from, whether `DefaultRefreshRate` is set or not. Only the content the edit adds follows the rules above.
+
+The edit starts from the dashboard sent in the request's `dashboard` parameter or, without one, from the last dashboard the session generated. To keep the changes made in the designer since then, refresh settings included, send the current dashboard with the edit request (see [Dashboard Context](/ai/sdk-chat#dashboard-context)).
