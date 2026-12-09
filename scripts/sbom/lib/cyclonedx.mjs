@@ -126,15 +126,39 @@ export function mergeEmbedded(bom, embeddedBom, {engineComponent} = {}) {
   for (const component of scanned) {
     if (!existingRefs.has(component['bom-ref'])) bom.components.push(component);
   }
+  if (scannedRefs.size === 0) throw new Error('The embedded payload scan found no packages.');
   const referenced = new Set();
+  const scanEdges = new Map();
   for (const entry of embeddedBom.dependencies ?? []) {
     if (!scannedRefs.has(entry.ref)) continue;
     const dependsOn = (entry.dependsOn ?? []).filter((ref) => scannedRefs.has(ref));
     dependsOn.forEach((ref) => referenced.add(ref));
+    scanEdges.set(entry.ref, [...(scanEdges.get(entry.ref) ?? []), ...dependsOn]);
     setDependsOn(bom, entry.ref, [...dependsOnOf(bom, entry.ref), ...dependsOn]);
   }
+  // The scan's roots are the packages nothing else depends on. A dependency cycle that nothing
+  // outside it depends on has no such package, so one of its packages becomes a root as well.
+  // Otherwise prune would drop the whole cycle from a scan that listed every package.
   const scanRoots = [...scannedRefs].filter((ref) => !referenced.has(ref));
-  if (scanRoots.length === 0) throw new Error('The embedded payload scan found no packages.');
+  const reached = new Set();
+  const reach = (start) => {
+    const queue = [start];
+    reached.add(start);
+    while (queue.length > 0) {
+      for (const ref of scanEdges.get(queue.shift()) ?? []) {
+        if (!reached.has(ref)) {
+          reached.add(ref);
+          queue.push(ref);
+        }
+      }
+    }
+  };
+  scanRoots.forEach(reach);
+  for (const ref of [...scannedRefs].sort()) {
+    if (reached.has(ref)) continue;
+    scanRoots.push(ref);
+    reach(ref);
+  }
 
   const rootRef = bom.metadata.component['bom-ref'];
   if (engineComponent) {
