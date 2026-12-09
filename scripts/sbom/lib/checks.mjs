@@ -44,14 +44,26 @@ const VEX_STATEMENT_COUNT = 'reveal:vex:statement-count';
 
 function checkVex(bom, fail) {
   const properties = new Map((bom.metadata?.properties ?? []).map((property) => [property.name, property.value]));
-  const managed = (bom.vulnerabilities ?? []).filter((vulnerability) =>
+  const statements = (bom.vulnerabilities ?? []).filter((vulnerability) =>
     (vulnerability.properties ?? []).some((property) => property.name === VEX_MANAGED && property.value === 'true'),
-  ).length;
+  );
+  const managed = statements.length;
   const expected = managed > 0 ? 'vex_statements_included' : 'no_known_vulnerabilities_detected';
   if (!properties.has(VEX_RESULT)) {
     fail(`has no VEX assessment (${VEX_RESULT}). Run the OSV scan and apply-vex.mjs before publishing; see scripts/sbom/README.md.`);
   } else if (properties.get(VEX_RESULT) !== expected || properties.get(VEX_STATEMENT_COUNT) !== String(managed)) {
     fail(`declares ${VEX_RESULT}=${properties.get(VEX_RESULT)} and ${properties.get(VEX_STATEMENT_COUNT)} statement(s), but contains ${managed} managed VEX statement(s).`);
+  }
+  // A statement counts only with the decision apply-vex.mjs requires before it writes one.
+  for (const {id, analysis = {}} of statements) {
+    if (!analysis.state) fail(`VEX statement '${id}' has no analysis state.`);
+    if (!analysis.detail) fail(`VEX statement '${id}' has no assessment detail.`);
+    if (analysis.state === 'not_affected' && !analysis.justification) {
+      fail(`VEX statement '${id}' is not_affected without a justification.`);
+    }
+    if (analysis.state === 'exploitable' && !(analysis.response?.length > 0)) {
+      fail(`VEX statement '${id}' is exploitable without a response.`);
+    }
   }
 }
 
@@ -96,8 +108,10 @@ export async function checkSbom(text, {label, formatVersion, expectedVersion, re
     fail(`root component version '${root.version}' does not match package version '${expectedVersion}'.`);
   }
 
+  // The root may have children of its own, such as the files of a package.
+  const components = [...walk(root.components), ...walk(bom.components)];
   const refs = new Set([root['bom-ref']]);
-  for (const component of walk(bom.components)) {
+  for (const component of components) {
     const ref = component['bom-ref'];
     if (!ref) continue;
     if (refs.has(ref)) fail(`bom-ref '${ref}' is used by more than one component.`);
@@ -119,7 +133,7 @@ export async function checkSbom(text, {label, formatVersion, expectedVersion, re
   // Third-party prerelease dependencies are legitimate. A prerelease Reveal-owned component
   // usually means a preview build is part of an RTM package, so it is surfaced for review.
   const expressions = revealPatterns.map((pattern) => new RegExp(pattern));
-  for (const component of walk(bom.components)) {
+  for (const component of components) {
     const purl = component.purl ?? '';
     if (!expressions.some((expression) => expression.test(purl))) continue;
     if (/[-+]/.test(component.version ?? '')) {

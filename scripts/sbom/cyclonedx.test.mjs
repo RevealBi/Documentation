@@ -71,3 +71,25 @@ test('drops an edge to a removed component from a parent that is kept for a nest
   assert.equal(prune(bom), 1);
   assert.deepEqual(bom.dependencies.find((entry) => entry.ref === ref('parent')).dependsOn, []);
 });
+
+test('keeps the dependency entries of the children of metadata.component', async () => {
+  const file = {type: 'file', name: 'dist/reveal-sdk.js', 'bom-ref': `${ROOT}#dist/reveal-sdk.js`};
+  const bom = sbom({
+    components: [component('used'), component('unused')],
+    dependencies: [
+      {ref: ROOT, dependsOn: [file['bom-ref']]},
+      {ref: file['bom-ref'], dependsOn: [ref('used')]},
+      {ref: ref('used'), dependsOn: []},
+      {ref: ref('unused'), dependsOn: []},
+    ],
+  });
+  bom.metadata.component.components = [file];
+  assert.equal(prune(bom), 1);
+  assert.deepEqual(bom.components.map((item) => item.name), ['used']);
+  assert.deepEqual(bom.dependencies, [
+    {ref: ROOT, dependsOn: [file['bom-ref']]},
+    {ref: file['bom-ref'], dependsOn: [ref('used')]},
+    {ref: ref('used'), dependsOn: []},
+  ]);
+  assert.deepEqual((await check(bom)).errors, []);
+});
