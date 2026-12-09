@@ -8,7 +8,7 @@ import path from 'node:path';
 import {gunzipSync} from 'node:zlib';
 import {unzipSync} from 'fflate';
 import {cyclonedxValidator, formatAjvErrors} from './checks.mjs';
-import {rewriteRefs} from './cyclonedx.mjs';
+import {allComponents, rewriteRefs} from './cyclonedx.mjs';
 import {bundledDepsJson, packagesMissingFromScan} from './dotnet-bundle.mjs';
 import {TOOL_DIR, download, hashFile, readJson, run} from './util.mjs';
 
@@ -202,10 +202,63 @@ async function resolveNpm({config, packages, version, workDir, document}) {
 // File names that look like an SBOM, used to notice one that packageSbom.path does not name.
 const SBOM_FILE_PATTERN = /(\.cdx\.(json|xml)|\.spdx(\.json)?|(^|[/._-])s?bom\.(json|xml))$/i;
 
+/** Compares two numeric RTM versions, so 2.10.0 is after 2.3.2. */
+function compareVersions(left, right) {
+  const leftParts = left.split('.').map(Number);
+  const rightParts = right.split('.').map(Number);
+  for (let index = 0; index < Math.max(leftParts.length, rightParts.length); index++) {
+    const difference = (leftParts[index] ?? 0) - (rightParts[index] ?? 0);
+    if (difference !== 0) return difference;
+  }
+  return 0;
+}
+
 /**
- * Returns the CycloneDX SBOM shipped inside the published npm package when the document's
- * `packageSbom.path` names one that exists, or null to keep the cyclonedx-npm result. A
- * bundled package inlines its dependencies, so only an SBOM written by its build lists them.
+ * The package's SBOM lists its bundles as `file` components, each with the SHA-256 its build
+ * recorded. Every SHA-256 of every file component in the document, at any depth, must match
+ * the file in the published package, and every file in `packageSbom.files` must be listed,
+ * so the SBOM describes these exact bytes.
+ */
+async function checkPackageFiles({label, bom, installed, required}) {
+  const checked = new Set();
+  for (const component of allComponents(bom)) {
+    const expected = (component.hashes ?? []).filter((hash) => hash.alg === 'SHA-256').map((hash) => hash.content);
+    if (component.type !== 'file' || expected.length === 0) continue;
+    const file = path.join(installed, ...component.name.split('/'));
+    if (path.relative(installed, file).startsWith('..') || !existsSync(file)) {
+      throw new Error(`${label} lists ${component.name}, which is not a file in the package.`);
+    }
+    const actual = await hashFile(file);
+    for (const content of expected) {
+      if (actual !== content.toLowerCase()) {
+        throw new Error(`${label} lists SHA-256 ${content} for ${component.name}, but the file in the package has ${actual}.`);
+      }
+    }
+    checked.add(component.name);
+  }
+  const missing = required.filter((name) => !checked.has(name));
+  if (missing.length > 0) throw new Error(`${label} lists no SHA-256 for ${missing.join(', ')}.`);
+}
+
+/**
+ * The package's SBOM is published as it is, so the root data that the generator adds to
+ * the other documents has to be in it already.
+ */
+function checkPackageRoot({label, root, platform}) {
+  if (!root.supplier?.name) throw new Error(`${label} has no supplier on metadata.component.`);
+  for (const {name, value} of platform.properties ?? []) {
+    if (!(root.properties ?? []).some((property) => property.name === name && property.value === value)) {
+      throw new Error(`${label} has no property ${name}=${value} on metadata.component.`);
+    }
+  }
+}
+
+/**
+ * Returns the CycloneDX SBOM shipped inside the published npm package, as `{bom, bytes}`,
+ * when the document's `packageSbom.path` names one that exists, or null to keep the
+ * cyclonedx-npm result. A bundled package inlines its dependencies, so only an SBOM written
+ * by its build lists them. `bytes` is the file as shipped: it is published unchanged, so the
+ * catalog and the package carry the same document.
  */
 export async function readPackageSbom({config, platform, document, version, workDir}) {
   if (!document.packageSbom) return null;
@@ -226,12 +279,18 @@ export async function readPackageSbom({config, platform, document, version, work
         `${packageName} ${version} contains ${candidates.join(', ')}, which looks like an SBOM, but packageSbom.path is ${wanted ? `'${wanted}'` : 'not set'}. Set packageSbom.path in sbom.config.json.`,
       );
     }
+    // Releases before `requiredFrom` have no SBOM in the package and keep the cyclonedx-npm result.
+    const requiredFrom = document.packageSbom.requiredFrom;
+    if (wanted && requiredFrom && compareVersions(version, requiredFrom) >= 0) {
+      throw new Error(`${packageName} ${version} ships no SBOM at ${wanted}. Releases from ${requiredFrom} on must include it.`);
+    }
     console.log(`  ${packageName} ${version} ships no SBOM${wanted ? ` at ${wanted}` : ''}; using cyclonedx-npm`);
     return null;
   }
 
   const label = `${packageName} ${version}: ${wanted}`;
-  const text = await readFile(path.join(installed, ...wanted.split('/')), 'utf8');
+  const bytes = await readFile(path.join(installed, ...wanted.split('/')));
+  const text = bytes.toString('utf8');
   let bom;
   try {
     bom = JSON.parse(text);
@@ -251,10 +310,16 @@ export async function readPackageSbom({config, platform, document, version, work
     throw new Error(`${label} describes '${root?.purl ?? root?.name}', not ${expectedPurl}.`);
   }
   if (!root['bom-ref']) throw new Error(`${label} has no bom-ref on metadata.component.`);
-  bom.components ??= [];
-  bom.dependencies ??= [];
-  console.log(`  using the SBOM shipped in the package (${wanted}, ${bom.components.length} components)`);
-  return bom;
+  checkPackageRoot({label, root, platform});
+  // The check reads the parsed values as well as the file's text, because JSON can escape a
+  // URL (https:\/\/...) so that the text does not match while the value does.
+  const nonPublicLink = new RegExp(config.nonPublicLinkPattern);
+  if (nonPublicLink.test(text) || nonPublicLink.test(JSON.stringify(bom))) {
+    throw new Error(`${label} links to a non-public repository.`);
+  }
+  await checkPackageFiles({label, bom, installed, required: document.packageSbom.files ?? []});
+  console.log(`  using the SBOM shipped in the package (${wanted}, ${bom.components?.length ?? 0} components)`);
+  return {bom, bytes};
 }
 
 export async function resolvePackages(options) {

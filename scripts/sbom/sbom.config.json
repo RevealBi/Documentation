@@ -410,8 +410,12 @@
               "kind": "package",
               "fileName": "reveal-sdk-client-{version}.cdx.json",
               "packages": ["reveal-sdk"],
-              "$comment-packageSbom": "The bundled client inlines its dependencies, so cyclonedx-npm finds no components in the published package. Set packageSbom.path to the package-relative path of a CycloneDX 1.7 JSON SBOM shipped in the npm tarball to use it instead. null: always use cyclonedx-npm; generation fails if the package contains a file that looks like an SBOM, so a new embedded SBOM is not missed.",
-              "packageSbom": {"path": null},
+              "$comment-packageSbom": "The bundled client inlines its dependencies, so cyclonedx-npm finds no components in the published package. Its build writes a CycloneDX 1.7 SBOM into the npm tarball at 'path', and that file is published unchanged. 'files' are the bundles whose SHA-256 the SBOM must list; every file hash it lists is compared with the file in the package. A release without the SBOM keeps the cyclonedx-npm result, unless its version is 'requiredFrom' or later, which fails. Set 'requiredFrom' to the first release that ships the SBOM. Generation also fails if the package contains a file that looks like an SBOM at another path.",
+              "packageSbom": {
+                "path": "dist/reveal-sdk.cdx.json",
+                "files": ["dist/reveal-sdk.js", "dist/reveal-sdk.esm.js"],
+                "requiredFrom": null
+              },
               "documentation": "https://help.revealbi.io/web/install-client-sdk/"
             }
           ]

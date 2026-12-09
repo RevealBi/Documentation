@@ -118,6 +118,36 @@ async function enrichPromotedRoot(bom, root, {config, platform, document, versio
   }
 }
 
+/**
+ * Publishes the SBOM shipped in an npm package byte for byte, so the catalog copy has the
+ * SHA-256 of the file customers get with the package. Nothing is added, removed, or
+ * reordered: what the generator fixes in the other documents is an error here.
+ */
+async function publishPackageSbom(context, document, {bom, bytes}, workDir) {
+  const {config, version} = context;
+  if (document.boundaries || document.embedded) {
+    throw new Error(`${document.fileName}: 'boundaries' and 'embedded' cannot be combined with packageSbom.`);
+  }
+  // readPackageSbom has already rejected a link to a non-public repository.
+  const text = bytes.toString('utf8');
+  const {errors, warnings} = await checkSbom(text, {
+    label: document.fileName,
+    formatVersion: config.format.version,
+    expectedVersion: version,
+    revealPatterns: config.revealComponentPatterns,
+  });
+  warnings.forEach((warning) => console.warn(`  warning: ${warning}`));
+  if (errors.length > 0) throw new Error(errors.join('\n'));
+  const components = bom.components?.length ?? 0;
+  const unreachable = prune(structuredClone({...bom, components: bom.components ?? [], dependencies: bom.dependencies ?? []}));
+  if (unreachable > 0) {
+    throw new Error(`${document.fileName}: the SBOM shipped in the package lists ${unreachable} component(s) that its dependency graph does not reach from the root.`);
+  }
+  console.log(`  ${components} components, ${bom.dependencies?.length ?? 0} dependency entries, published unchanged`);
+  if (!context.keepWork) await rm(workDir, {recursive: true, force: true});
+  return {document, bytes, sha256: sha256(bytes)};
+}
+
 async function generateDocument(context, document) {
   const {config, platform, productKey, platformKey, version, workRoot} = context;
   const workDir = path.join(workRoot, productKey, platformKey, document.fileName.replace(/\.cdx\.json$/, ''));
@@ -125,11 +155,8 @@ async function generateDocument(context, document) {
 
   let bom = await resolvePackages({config, platform, packages: document.packages, version, workDir, document});
   const packageSbom = await readPackageSbom({config, platform, document, version, workDir});
-  if (packageSbom) {
-    // The SBOM shipped in the package describes the package itself, so its root is kept.
-    bom = packageSbom;
-    await enrichPromotedRoot(bom, bom.metadata.component, {config, platform, document, version});
-  } else if (document.root) {
+  if (packageSbom) return publishPackageSbom(context, document, packageSbom, workDir);
+  if (document.root) {
     synthesizeRoot(bom, syntheticRoot({config, platform, document, version}));
   } else {
     if (document.packages.length !== 1) throw new Error(`${document.fileName}: a document without 'root' must list one package.`);
@@ -159,9 +186,6 @@ async function generateDocument(context, document) {
   if (removedLinks > 0) console.log(`  removed ${removedLinks} external reference(s) to a non-public repository`);
 
   const removed = prune(bom);
-  if (removed > 0 && packageSbom) {
-    throw new Error(`${document.fileName}: the SBOM shipped in the package lists ${removed} component(s) that its dependency graph does not reach from the root.`);
-  }
   if (removed > 0) console.log(`  pruned ${removed} components not reachable from the root`);
   bom = finalize(bom, {specVersion: config.format.version});
 
