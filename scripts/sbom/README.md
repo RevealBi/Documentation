@@ -63,7 +63,7 @@ Targets:
    node scripts/sbom/apply-vex.mjs --scan <osv-results.json> --assessments scripts/sbom/releases/<release>/vex-assessments.json --sbom-root sbom-release/site/files
    ```
 
-5. On the pull request branch, copy `sbom-release/site/files` over `static/sbom/files` and run `./scripts/sbom/rebuild-bundles.ps1`. It rebuilds the bundles from those files and refreshes the catalog hashes.
+5. On the pull request branch, copy `sbom-release/site/files` over `static/sbom/files` and run `./scripts/sbom/rebuild-bundles.ps1`. It rebuilds the bundles whose files changed and refreshes the catalog hashes. The bundles of earlier releases are not rebuilt, so their SHA-256 stays the same.
 6. Run `npm run validate:docs` in `scripts/sbom` without `--allow-pending-vex`, push, and mark the pull request ready for review.
 
 Do not regenerate a published release to update its VEX statements. Regenerating replaces the SBOMs and resolves version ranges again; update the release's assessment and apply it instead.
