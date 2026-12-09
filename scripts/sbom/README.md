@@ -127,7 +127,7 @@ Regenerating 2.3.2 reproduces the published component sets and dependency graphs
 - `catalog.json` fails `static/sbom/catalog.schema.json`, or has duplicate ids or download URLs;
 - a catalog entry, or the root component of any SBOM, has a non-numeric (preview or CI) version;
 - a download is unreachable, or its SHA-256 does not match the catalog;
-- a bundle's `manifest.json` fails `static/sbom/bundle-manifest.schema.json`, disagrees with its catalog entry, lists a missing file or a file with a different SHA-256, or the ZIP contains an SBOM that `manifest.json` does not list;
+- a bundle's `manifest.json` fails `static/sbom/bundle-manifest.schema.json`, disagrees with its catalog entry, lists a missing file or a file with a different SHA-256, or the ZIP contains a file other than `manifest.json`, `README.txt`, and the files that `manifest.json` lists;
 - an SBOM is not valid CycloneDX (strict JSON schema validation), is a different spec version from the catalog, reuses a `bom-ref`, or has a dependency on a missing component;
 - an SBOM has no VEX assessment from `apply-vex.mjs`, or its statement count does not match its managed VEX statements, unless `--allow-pending-vex` is passed.
 

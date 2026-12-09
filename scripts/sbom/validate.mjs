@@ -4,7 +4,8 @@
 //   - a version is not a numeric RTM version (catalog entries and SBOM root components)
 //   - a downloaded artifact does not match the catalog's SHA-256
 //   - a ZIP bundle's manifest.json fails static/sbom/bundle-manifest.schema.json, lists a file
-//     that is missing or has a different SHA-256, or the ZIP contains SBOMs it does not list
+//     that is missing or has a different SHA-256, or the ZIP contains a file other than
+//     manifest.json, README.txt, and the files the manifest lists
 //   - an SBOM is not valid CycloneDX, or its dependency graph references missing components
 //   - an SBOM has no VEX assessment from apply-vex.mjs, unless --allow-pending-vex is passed
 //     (only for freshly generated SBOMs that have not been assessed yet)
@@ -88,8 +89,10 @@ async function validateBundle(entry, bytes, context) {
     errors.push(...result.errors);
     warnings.push(...result.warnings);
   }
+  // Whatever its name, a file that the manifest does not list has not been checked above.
   for (const name of Object.keys(files)) {
-    if (name.endsWith('.cdx.json') && !listed.has(name)) errors.push(`${label}/${name}: in the ZIP but not in manifest.json.`);
+    if (name.endsWith('/') || name === 'manifest.json' || name === 'README.txt' || listed.has(name)) continue;
+    errors.push(`${label}/${name}: in the ZIP but not in manifest.json.`);
   }
   return manifest.files.length;
 }
