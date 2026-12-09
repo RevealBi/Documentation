@@ -128,10 +128,8 @@ async function publishPackageSbom(context, document, {bom, bytes}, workDir) {
   if (document.boundaries || document.embedded) {
     throw new Error(`${document.fileName}: 'boundaries' and 'embedded' cannot be combined with packageSbom.`);
   }
+  // readPackageSbom has already rejected a link to a non-public repository.
   const text = bytes.toString('utf8');
-  if (new RegExp(config.nonPublicLinkPattern).test(text)) {
-    throw new Error(`${document.fileName}: the SBOM shipped in the package links to a non-public repository.`);
-  }
   const {errors, warnings} = await checkSbom(text, {
     label: document.fileName,
     formatVersion: config.format.version,

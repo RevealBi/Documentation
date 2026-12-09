@@ -8,7 +8,7 @@ import path from 'node:path';
 import {gunzipSync} from 'node:zlib';
 import {unzipSync} from 'fflate';
 import {cyclonedxValidator, formatAjvErrors} from './checks.mjs';
-import {rewriteRefs} from './cyclonedx.mjs';
+import {allComponents, rewriteRefs} from './cyclonedx.mjs';
 import {bundledDepsJson, packagesMissingFromScan} from './dotnet-bundle.mjs';
 import {TOOL_DIR, download, hashFile, readJson, run} from './util.mjs';
 
@@ -214,22 +214,25 @@ function compareVersions(left, right) {
 }
 
 /**
- * The package's SBOM lists its bundles as `file` components of the root, each with the
- * SHA-256 its build recorded. Each one must match the file in the published package, and
- * every file in `packageSbom.files` must be listed, so the SBOM describes these exact bytes.
+ * The package's SBOM lists its bundles as `file` components, each with the SHA-256 its build
+ * recorded. Every SHA-256 of every file component in the document, at any depth, must match
+ * the file in the published package, and every file in `packageSbom.files` must be listed,
+ * so the SBOM describes these exact bytes.
  */
-async function checkPackageFiles({label, root, installed, required}) {
+async function checkPackageFiles({label, bom, installed, required}) {
   const checked = new Set();
-  for (const component of root.components ?? []) {
-    const expected = component.hashes?.find((hash) => hash.alg === 'SHA-256')?.content;
-    if (component.type !== 'file' || !expected) continue;
+  for (const component of allComponents(bom)) {
+    const expected = (component.hashes ?? []).filter((hash) => hash.alg === 'SHA-256').map((hash) => hash.content);
+    if (component.type !== 'file' || expected.length === 0) continue;
     const file = path.join(installed, ...component.name.split('/'));
     if (path.relative(installed, file).startsWith('..') || !existsSync(file)) {
       throw new Error(`${label} lists ${component.name}, which is not a file in the package.`);
     }
     const actual = await hashFile(file);
-    if (actual !== expected.toLowerCase()) {
-      throw new Error(`${label} lists SHA-256 ${expected} for ${component.name}, but the file in the package has ${actual}.`);
+    for (const content of expected) {
+      if (actual !== content.toLowerCase()) {
+        throw new Error(`${label} lists SHA-256 ${content} for ${component.name}, but the file in the package has ${actual}.`);
+      }
     }
     checked.add(component.name);
   }
@@ -308,7 +311,13 @@ export async function readPackageSbom({config, platform, document, version, work
   }
   if (!root['bom-ref']) throw new Error(`${label} has no bom-ref on metadata.component.`);
   checkPackageRoot({label, root, platform});
-  await checkPackageFiles({label, root, installed, required: document.packageSbom.files ?? []});
+  // The check reads the parsed values as well as the file's text, because JSON can escape a
+  // URL (https:\/\/...) so that the text does not match while the value does.
+  const nonPublicLink = new RegExp(config.nonPublicLinkPattern);
+  if (nonPublicLink.test(text) || nonPublicLink.test(JSON.stringify(bom))) {
+    throw new Error(`${label} links to a non-public repository.`);
+  }
+  await checkPackageFiles({label, bom, installed, required: document.packageSbom.files ?? []});
   console.log(`  using the SBOM shipped in the package (${wanted}, ${bom.components?.length ?? 0} components)`);
   return {bom, bytes};
 }

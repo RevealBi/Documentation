@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {readPackageSbom} from './lib/ecosystems.mjs';
 
-const config = {format: {name: 'CycloneDX', version: '1.7'}};
+const config = {format: {name: 'CycloneDX', version: '1.7'}, nonPublicLinkPattern: 'github\\.com/(?!RevealBi/)[A-Za-z0-9-]+/Reveal[\\w.-]*'};
 const distribution = {name: 'io.revealbi.sbom.distribution', value: 'javascript'};
 const platform = {ecosystem: 'npm', properties: [distribution]};
 const BUNDLE = 'dist/reveal-sdk.js';
@@ -119,6 +119,47 @@ test('rejects a listed file that is not in the package', async (t) => {
   t.after(() => Promise.all([absent, outside].map((dir) => rm(dir, {recursive: true, force: true}))));
   await assert.rejects(read(absent, 'dist/sbom.cdx.json'), /lists dist\/missing\.js, which is not a file in the package/);
   await assert.rejects(read(outside, 'dist/sbom.cdx.json'), /lists \.\.\/\.\.\/package\.json, which is not a file in the package/);
+});
+
+test('rejects a wrong hash on a file component anywhere in the document', async (t) => {
+  const wrong = {type: 'file', name: BUNDLE, 'bom-ref': 'wrong', hashes: [{alg: 'SHA-256', content: sha256('other')}]};
+  const topLevel = sbom({files: {[BUNDLE]: sha256(BUNDLE_CONTENT)}});
+  topLevel.components.push(wrong);
+  const nested = sbom({files: {[BUNDLE]: sha256(BUNDLE_CONTENT)}});
+  nested.metadata.component.components[0].components = [wrong];
+  const directories = await Promise.all(
+    [topLevel, nested].map((document) => packageWith({[BUNDLE]: BUNDLE_CONTENT, 'dist/sbom.cdx.json': document})),
+  );
+  t.after(() => Promise.all(directories.map((dir) => rm(dir, {recursive: true, force: true}))));
+  for (const workDir of directories) {
+    await assert.rejects(read(workDir, 'dist/sbom.cdx.json', {files: [BUNDLE]}), /lists SHA-256 \w+ for dist\/reveal-sdk\.js, but the file in the package has/);
+  }
+});
+
+test('rejects a second SHA-256 that does not match the file', async (t) => {
+  const document = sbom({files: {[BUNDLE]: sha256(BUNDLE_CONTENT)}});
+  document.metadata.component.components[0].hashes.push({alg: 'SHA-256', content: sha256('other')});
+  const workDir = await packageWith({[BUNDLE]: BUNDLE_CONTENT, 'dist/sbom.cdx.json': document});
+  t.after(() => rm(workDir, {recursive: true, force: true}));
+  await assert.rejects(read(workDir, 'dist/sbom.cdx.json', {files: [BUNDLE]}), /lists SHA-256 \w+ for dist\/reveal-sdk\.js, but the file in the package has/);
+});
+
+test('rejects a link to a non-public repository, also when the JSON escapes it', async (t) => {
+  const withLink = (url) => {
+    const document = sbom();
+    document.metadata.component.externalReferences = [{type: 'vcs', url}];
+    return JSON.stringify(document);
+  };
+  const plain = withLink('https://github.com/ExampleOrg/RevealClient');
+  const escaped = plain.replaceAll('/', '\\/');
+  assert.notEqual(escaped, plain);
+  const [rejectedPlain, rejectedEscaped, accepted] = await Promise.all(
+    [plain, escaped, withLink('https://github.com/RevealBi/Reveal.Sdk.Dom')].map((text) => packageWith({'dist/sbom.cdx.json': text})),
+  );
+  t.after(() => Promise.all([rejectedPlain, rejectedEscaped, accepted].map((dir) => rm(dir, {recursive: true, force: true}))));
+  await assert.rejects(read(rejectedPlain, 'dist/sbom.cdx.json'), /links to a non-public repository/);
+  await assert.rejects(read(rejectedEscaped, 'dist/sbom.cdx.json'), /links to a non-public repository/);
+  assert.ok(await read(accepted, 'dist/sbom.cdx.json'));
 });
 
 test('rejects a root without the supplier or a platform property', async (t) => {
