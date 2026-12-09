@@ -109,7 +109,13 @@ jobs:
           case "$ALLOW_REPLACE" in true|false) ;; *) echo "::error::allow_replace must be true or false."; exit 1 ;; esac
           node plan.mjs --product "$PRODUCT" --platform "$PLATFORM" --version "$VERSION"
           # Release-specific assessment records live in scripts/sbom/releases/<release_dir>.
-          case "$PRODUCT" in reveal-ai) release_dir="ai-$VERSION" ;; *) release_dir="$VERSION" ;; esac
+          # Each product has its own folder: the server and the client share a version, and
+          # their pull requests would otherwise both write the same vex-assessments.json.
+          case "$PRODUCT" in
+            reveal-ai) release_dir="ai-$VERSION" ;;
+            reveal-client) release_dir="client-$VERSION" ;;
+            *) release_dir="$VERSION" ;;
+          esac
           {
             echo "product=$PRODUCT"
             echo "version=$VERSION"

@@ -56,7 +56,7 @@ Targets:
 
 1. Download the staging directory: `gh run download <run-id> --repo RevealBi/Documentation --name sbom-release --dir sbom-release`.
 2. Scan `sbom-release/site/files` with OSV-Scanner (step 2 above).
-3. Record every decision in `releases/<release>/vex-assessments.json` (step 3). `<release>` is the version, or `ai-<version>` for Reveal AI.
+3. Record every decision in `releases/<release>/vex-assessments.json` (step 3). `<release>` is the version for Reveal Server, `client-<version>` for Reveal Client, and `ai-<version>` for Reveal AI. Each product has its own folder because each has its own pull request, and `apply-vex.mjs` rejects a decision that its scan does not use. The 2.3.2 folder was assessed by hand and covers both the server and the client.
 4. Apply the decisions to the staging directory, not to `static/sbom/files`, which also holds earlier releases:
 
    ```powershell
