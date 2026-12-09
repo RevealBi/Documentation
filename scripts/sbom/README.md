@@ -131,7 +131,7 @@ Regenerating 2.3.2 reproduces the published component sets and dependency graphs
 - a download is unreachable, or its SHA-256 does not match the catalog;
 - a bundle's `manifest.json` fails `static/sbom/bundle-manifest.schema.json`, disagrees with its catalog entry, lists a missing file or a file with a different SHA-256, or the ZIP contains a file other than `manifest.json`, `README.txt`, and the files that `manifest.json` lists;
 - an SBOM is not valid CycloneDX (strict JSON schema validation), is a different spec version from the catalog, reuses a `bom-ref`, or has a dependency on a missing component;
-- an SBOM has no VEX assessment from `apply-vex.mjs`, or its statement count does not match its managed VEX statements, unless `--allow-pending-vex` is passed.
+- an SBOM has no VEX assessment from `apply-vex.mjs`, its statement count does not match its managed VEX statements, or a statement lacks the state, detail, justification, or response that `apply-vex.mjs` requires, unless `--allow-pending-vex` is passed.
 
 It warns, without failing unless `--strict` is passed, when a Reveal-owned component has a prerelease version or looks like a debug build.
 
@@ -147,7 +147,7 @@ Requirements: Node 20+, and for the platforms you generate: .NET SDK 8+ with `do
 cd scripts/sbom
 npm ci
 npm run validate:docs                                   # validate static/sbom
-node --test package-sbom.test.mjs apply-vex.test.mjs cyclonedx.test.mjs
+node --test package-sbom.test.mjs apply-vex.test.mjs cyclonedx.test.mjs checks.test.mjs
 node generate.mjs --product reveal-server --platform node --version 2.2.1 --out out
 node merge-catalog.mjs --catalog ../../static/sbom/catalog.json --entries out/entries \
   --output out/site/catalog.json --changed-ids-file out/changed-ids.txt
