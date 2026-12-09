@@ -19,7 +19,7 @@ If you use Jetty as your server, its version might conflict with the Jetty versi
 :::
 
 ## Node
-- NodeJS 16.3 and higher
+- Node.js 22.12 and higher
 - On Linux, glibc 2.27 or later (Ubuntu 18.04 or later, for example)
 
 :::note

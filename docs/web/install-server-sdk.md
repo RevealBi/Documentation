@@ -28,6 +28,12 @@ By default, the Reveal SDK uses a convention that will load all dashboards from 
 
 ## Node.js
 
+:::note
+
+The Node.js SDK requires Node.js 22.12 or later. On an older Node.js, Yarn 1 stops the install with an engine error, and so does npm with `engine-strict=true` (`EBADENGINE`). Plain npm installs with a warning, and then the SDK fails to load with `ERR_REQUIRE_ESM`.
+
+:::
+
 1 - Install the **Reveal SDK** for Node.js
 
 ```bash npm2yarn
