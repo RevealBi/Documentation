@@ -11,8 +11,9 @@ function* walkComponents(components = []) {
   }
 }
 
+/** Every component but the root: the top-level tree, and the children of metadata.component. */
 export function allComponents(bom) {
-  return [...walkComponents(bom.components)];
+  return [...walkComponents(bom.metadata?.component?.components), ...walkComponents(bom.components)];
 }
 
 /** Renames bom-refs everywhere they appear (components, metadata, dependency graph). */

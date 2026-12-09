@@ -96,8 +96,10 @@ export async function checkSbom(text, {label, formatVersion, expectedVersion, re
     fail(`root component version '${root.version}' does not match package version '${expectedVersion}'.`);
   }
 
+  // The root may have children of its own, such as the files of a package.
+  const components = [...walk(root.components), ...walk(bom.components)];
   const refs = new Set([root['bom-ref']]);
-  for (const component of walk(bom.components)) {
+  for (const component of components) {
     const ref = component['bom-ref'];
     if (!ref) continue;
     if (refs.has(ref)) fail(`bom-ref '${ref}' is used by more than one component.`);
