@@ -63,7 +63,7 @@ Targets:
    node scripts/sbom/apply-vex.mjs --scan <osv-results.json> --assessments scripts/sbom/releases/<release>/vex-assessments.json --sbom-root sbom-release/site/files
    ```
 
-5. On the pull request branch, copy `sbom-release/site/files` over `static/sbom/files` and run `./scripts/sbom/rebuild-bundles.ps1`. It rebuilds the bundles from those files and refreshes the catalog hashes.
+5. On the pull request branch, copy `sbom-release/site/files` over `static/sbom/files` and run `./scripts/sbom/rebuild-bundles.ps1`. It rebuilds the bundles whose files changed and refreshes the catalog hashes. The bundles of earlier releases are not rebuilt, so their SHA-256 stays the same.
 6. Run `npm run validate:docs` in `scripts/sbom` without `--allow-pending-vex`, push, and mark the pull request ready for review.
 
 Do not regenerate a published release to update its VEX statements. Regenerating replaces the SBOMs and resolves version ranges again; update the release's assessment and apply it instead.
@@ -81,13 +81,15 @@ gh api repos/RevealBi/Documentation/dispatches \
 
 The token needs `contents: write` on this repository. `platform` defaults to `all` and `target` to `docs-pr`. The approval gate still applies.
 
+A release sends one event per product, for example `reveal-server` and `reveal-client`. The runs wait for each other and start one at a time, in the order they began waiting.
+
 ### One-time repository setup
 
 | Setting | Kind | Purpose |
 | --- | --- | --- |
 | `sbom-production` | Environment | Add required reviewers. Every publication waits for approval. |
 | `SBOM_PR_TOKEN` | Secret (optional) | Token for `docs-pr`. Pull requests opened with `GITHUB_TOKEN` do not trigger other workflows, including their own validation. |
-| Validate SBOM Catalog | Required status check on `master` | Blocks merging an SBOM pull request whose VEX assessment is missing. |
+| Validate SBOM Catalog | Required status check on `master` | Blocks merging an SBOM pull request whose VEX assessment is missing. The check reports on every pull request, and skips the validation when the pull request changes no SBOM files. |
 
 The `storage` target and the restore workflow also read `SBOM_CATALOG_URL`, `SBOM_STORAGE_BUCKET`, `SBOM_STORAGE_PREFIX`, `SBOM_STORAGE_REGION`, `SBOM_CLOUDFRONT_DISTRIBUTION_ID`, and the `SBOM_AWS_ACCESS_KEY_ID` and `SBOM_AWS_SECRET_ACCESS_KEY` secrets. Leave them unset until the storage exists. Download URLs in the catalog are relative (see `artifactPath` in [lib/catalog.mjs](lib/catalog.mjs)), so the catalog and its files move together.
 
@@ -139,11 +141,13 @@ A release that does not ship the file keeps the cyclonedx-npm result.
 - `catalog.json` fails `static/sbom/catalog.schema.json`, or has duplicate ids or download URLs;
 - a catalog entry, or the root component of any SBOM, has a non-numeric (preview or CI) version;
 - a download is unreachable, or its SHA-256 does not match the catalog;
-- a bundle's `manifest.json` fails `static/sbom/bundle-manifest.schema.json`, disagrees with its catalog entry, lists a missing file or a file with a different SHA-256, or the ZIP contains an SBOM that `manifest.json` does not list;
+- a bundle's `manifest.json` fails `static/sbom/bundle-manifest.schema.json`, disagrees with its catalog entry, lists a missing file or a file with a different SHA-256, or the ZIP contains a file other than `manifest.json`, `README.txt`, and the files that `manifest.json` lists;
 - an SBOM is not valid CycloneDX (strict JSON schema validation), is a different spec version from the catalog, reuses a `bom-ref`, or has a dependency on a missing component;
 - an SBOM has no VEX assessment from `apply-vex.mjs`, or its statement count does not match its managed VEX statements, unless `--allow-pending-vex` is passed.
 
 It warns, without failing unless `--strict` is passed, when a Reveal-owned component has a prerelease version or looks like a debug build.
+
+[Validate SBOM Catalog](../../.github/workflows/validate-sbom-catalog.yml) runs it on pull requests against the checked-in catalog. Its weekly run downloads and checks the public catalog instead: `SBOM_CATALOG_URL`, or `https://help.revealbi.io/sbom/catalog.json` while that variable is unset.
 
 `merge-catalog.mjs` rejects an existing id with a different artifact unless `--allow-replace` / `allow_replace` is set. Applying VEX changes published files through `apply-vex.mjs` and `rebuild-bundles.ps1`, not through `merge-catalog.mjs`.
 
@@ -155,7 +159,7 @@ Requirements: Node 20+, and for the platforms you generate: .NET SDK 8+ with `do
 cd scripts/sbom
 npm ci
 npm run validate:docs                                   # validate static/sbom
-node --test package-sbom.test.mjs apply-vex.test.mjs
+node --test package-sbom.test.mjs apply-vex.test.mjs cyclonedx.test.mjs
 node generate.mjs --product reveal-server --platform node --version 2.2.1 --out out
 node merge-catalog.mjs --catalog ../../static/sbom/catalog.json --entries out/entries \
   --output out/site/catalog.json --changed-ids-file out/changed-ids.txt

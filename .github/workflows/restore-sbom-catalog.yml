@@ -19,9 +19,12 @@ on:
 permissions:
   contents: read
 
+# Shares the group with Publish SBOM Catalog. queue: max keeps a restore from canceling a
+# publication that is waiting for its turn, and the other way around.
 concurrency:
   group: sbom-catalog-publish
   cancel-in-progress: false
+  queue: max
 
 jobs:
   restore:
