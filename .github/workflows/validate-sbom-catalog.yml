@@ -1,13 +1,12 @@
 name: Validate SBOM Catalog
 
 on:
+  # No paths filter: this is a required check, and a required check that a paths filter skips
+  # stays pending and blocks the pull request. The job decides whether there is anything to
+  # validate.
   pull_request:
     branches:
       - master
-    paths:
-      - static/sbom/**
-      - scripts/sbom/**
-      - .github/workflows/*sbom*.yml
   # Weekly check that the public catalog and every file it lists are still reachable and intact.
   schedule:
     - cron: '17 6 * * 1'
@@ -23,7 +22,8 @@ permissions:
 
 jobs:
   validate:
-    name: Validate
+    # Branch protection requires a check by its job name, so this is the name to require.
+    name: Validate SBOM Catalog
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -31,8 +31,25 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          # A pull request is checked out as its merge commit. Its first parent is the base
+          # branch, which the next step compares it with.
+          fetch-depth: 2
+
+      # Anything but a clean "no SBOM files changed" answer runs the validation.
+      - name: Check whether the pull request changes SBOM files
+        id: changes
+        if: github.event_name == 'pull_request'
+        working-directory: ${{ github.workspace }}
+        run: |
+          if git rev-parse --verify --quiet 'HEAD^2' > /dev/null \
+            && git diff --quiet 'HEAD^1' HEAD -- static/sbom scripts/sbom '.github/workflows/*sbom*.yml'; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "This pull request does not change SBOM files, so there is nothing to validate." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Setup Node.js
+        if: steps.changes.outputs.skip != 'true'
         uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -40,9 +57,11 @@ jobs:
           cache-dependency-path: scripts/sbom/package-lock.json
 
       - name: Install SBOM tools
+        if: steps.changes.outputs.skip != 'true'
         run: npm ci
 
       - name: Validate catalog
+        if: steps.changes.outputs.skip != 'true'
         env:
           EVENT: ${{ github.event_name }}
           INPUT_CATALOG: ${{ inputs.catalog }}
@@ -52,10 +71,7 @@ jobs:
           if [ -n "$INPUT_CATALOG" ]; then
             catalog="$INPUT_CATALOG"
           elif [ "$EVENT" = "schedule" ]; then
-            if [ -z "$SBOM_CATALOG_URL" ]; then
-              echo "SBOM_CATALOG_URL is not set; validating the checked-in catalog."
-            else
-              catalog="$SBOM_CATALOG_URL"
-            fi
+            # Until the SBOM storage exists, the documentation site serves static/sbom.
+            catalog="${SBOM_CATALOG_URL:-https://help.revealbi.io/sbom/catalog.json}"
           fi
           node validate.mjs --catalog "$catalog"

@@ -87,7 +87,7 @@ The token needs `contents: write` on this repository. `platform` defaults to `al
 | --- | --- | --- |
 | `sbom-production` | Environment | Add required reviewers. Every publication waits for approval. |
 | `SBOM_PR_TOKEN` | Secret (optional) | Token for `docs-pr`. Pull requests opened with `GITHUB_TOKEN` do not trigger other workflows, including their own validation. |
-| Validate SBOM Catalog | Required status check on `master` | Blocks merging an SBOM pull request whose VEX assessment is missing. |
+| Validate SBOM Catalog | Required status check on `master` | Blocks merging an SBOM pull request whose VEX assessment is missing. The check reports on every pull request, and skips the validation when the pull request changes no SBOM files. |
 
 The `storage` target and the restore workflow also read `SBOM_CATALOG_URL`, `SBOM_STORAGE_BUCKET`, `SBOM_STORAGE_PREFIX`, `SBOM_STORAGE_REGION`, `SBOM_CLOUDFRONT_DISTRIBUTION_ID`, and the `SBOM_AWS_ACCESS_KEY_ID` and `SBOM_AWS_SECRET_ACCESS_KEY` secrets. Leave them unset until the storage exists. Download URLs in the catalog are relative (see `artifactPath` in [lib/catalog.mjs](lib/catalog.mjs)), so the catalog and its files move together.
 
@@ -132,6 +132,8 @@ Regenerating 2.3.2 reproduces the published component sets and dependency graphs
 - an SBOM has no VEX assessment from `apply-vex.mjs`, or its statement count does not match its managed VEX statements, unless `--allow-pending-vex` is passed.
 
 It warns, without failing unless `--strict` is passed, when a Reveal-owned component has a prerelease version or looks like a debug build.
+
+[Validate SBOM Catalog](../../.github/workflows/validate-sbom-catalog.yml) runs it on pull requests against the checked-in catalog. Its weekly run downloads and checks the public catalog instead: `SBOM_CATALOG_URL`, or `https://help.revealbi.io/sbom/catalog.json` while that variable is unset.
 
 `merge-catalog.mjs` rejects an existing id with a different artifact unless `--allow-replace` / `allow_replace` is set. Applying VEX changes published files through `apply-vex.mjs` and `rebuild-bundles.ps1`, not through `merge-catalog.mjs`.
 
