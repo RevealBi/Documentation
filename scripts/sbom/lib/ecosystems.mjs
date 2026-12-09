@@ -9,6 +9,7 @@ import {gunzipSync} from 'node:zlib';
 import {unzipSync} from 'fflate';
 import {cyclonedxValidator, formatAjvErrors} from './checks.mjs';
 import {rewriteRefs} from './cyclonedx.mjs';
+import {bundledDepsJson, packagesMissingFromScan} from './dotnet-bundle.mjs';
 import {TOOL_DIR, download, hashFile, readJson, run} from './util.mjs';
 
 const executables = {
@@ -353,6 +354,7 @@ async function findFile(directory, fileName) {
 /**
  * Downloads the published payload that carries embedded .NET assemblies and scans it with
  * syft's .NET catalogers. Returns the scan plus the engine binary path when there is one.
+ * Fails when the scan of an engine binary lacks a package that the binary's deps.json lists.
  */
 export async function scanEmbedded({config, platform, embedded, rootPackage, version, workDir}) {
   const payloadDir = path.join(workDir, 'embedded');
@@ -402,13 +404,29 @@ export async function scanEmbedded({config, platform, embedded, rootPackage, ver
   }
 
   const scanFile = path.join(workDir, 'embedded.cdx.json');
-  await run(executables.syft, [
-    'scan', `dir:${payloadDir}`,
-    '--select-catalogers', 'dotnet',
-    '--output', `cyclonedx-json@1.6=${scanFile}`,
-    '--quiet',
-  ]);
-  return {scan: await readJson(scanFile), binary};
+  await run(
+    executables.syft,
+    [
+      'scan', `dir:${payloadDir}`,
+      '--select-catalogers', 'dotnet',
+      '--output', `cyclonedx-json@1.6=${scanFile}`,
+      '--quiet',
+    ],
+    // By default syft drops the deps.json packages that put no assembly in the payload, such
+    // as System.Runtime or the native assets of another OS. They are part of the resolved
+    // dependency graph, and the SBOM lists that graph.
+    {env: {SYFT_DOTNET_DEP_PACKAGES_MUST_CLAIM_DLL: 'false'}},
+  );
+  const scan = await readJson(scanFile);
+  if (binary) {
+    const missing = packagesMissingFromScan(bundledDepsJson(await readFile(binary)), scan);
+    if (missing.length > 0) {
+      throw new Error(
+        `The scan of ${path.basename(binary)} lacks ${missing.length} package(s) that its deps.json lists: ${missing.join(', ')}.`,
+      );
+    }
+  }
+  return {scan, binary};
 }
 
 export async function engineComponent({config, platform, document, embedded, binary, version}) {

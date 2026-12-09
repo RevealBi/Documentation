@@ -107,6 +107,7 @@ The generator then:
 - replaces the wrapper project with the real root: the published package itself, or a synthetic aggregate or runtime root with `arch`/`os` purl qualifiers;
 - records supplier, website, documentation, and distribution URL, adds `io.revealbi.sbom.*` properties, and hashes the published archive when the tool did not;
 - removes external references that match `nonPublicLinkPattern`, and fails if such a link remains anywhere in the document;
+- has syft list every package in the engine's embedded `deps.json`, including the packages that put no assembly in the binary, and fails if the scan lacks one of them;
 - for additive packages (Reveal AI Java/Node), stops at the Reveal Server SDK dependency (`boundaries`), because customers pair it with the matching server SBOM;
 - drops components that are not reachable from the root, then orders the output so reruns produce reviewable diffs;
 - writes nothing until every requested platform has been generated and checked.
@@ -159,7 +160,7 @@ Requirements: Node 20+, and for the platforms you generate: .NET SDK 8+ with `do
 cd scripts/sbom
 npm ci
 npm run validate:docs                                   # validate static/sbom
-node --test package-sbom.test.mjs apply-vex.test.mjs cyclonedx.test.mjs checks.test.mjs
+node --test package-sbom.test.mjs apply-vex.test.mjs cyclonedx.test.mjs checks.test.mjs dotnet-bundle.test.mjs
 node generate.mjs --product reveal-server --platform node --version 2.2.1 --out out
 node merge-catalog.mjs --catalog ../../static/sbom/catalog.json --entries out/entries \
   --output out/site/catalog.json --changed-ids-file out/changed-ids.txt
@@ -170,7 +171,7 @@ Use `--keep-work` to keep the wrapper projects and downloads under `out/.work`.
 
 ### Known limitations
 
-- **Engine inventory (Java and Node).** The syft scan of the engine lists fewer .NET packages than the engine's embedded `deps.json`, which the 2.3.2 documents were built from: 135 fewer for Linux and 129 for Windows. It also prefixes the runtime pack names with `runtimepack.` and adds no package hashes. Compare these documents with the `deps.json` inventory before publishing them.
+- **Engine inventory (Java and Node).** The 2.3.2 documents were built from the engine's embedded `deps.json`. A generated document takes the packages from the syft scan instead. The scan is checked against that `deps.json`, but it prefixes the runtime pack names with `runtimepack.` and adds no package hashes.
 - **Reveal AI Java and Node** include .NET assemblies without a `*.deps.json`, so syft identifies them from assembly metadata (for example `Microsoft.Extensions.AI.Abstractions@10.800.326.37702` instead of `10.8.3`), and the generator prints a warning. Review these two SBOMs by hand.
 - **JavaScript client.** The published `reveal-sdk` package inlines its dependencies, so cyclonedx-npm reports 0 components for a release that does not ship its own SBOM (2.3.2 and earlier).
 - **VEX and the client SBOM.** `apply-vex.mjs` writes the assessment into the SBOM file, so after that step the published client SBOM no longer has the SHA-256 of the file in the npm package.
