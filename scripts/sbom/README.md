@@ -145,7 +145,7 @@ Requirements: Node 20+, and for the platforms you generate: .NET SDK 8+ with `do
 cd scripts/sbom
 npm ci
 npm run validate:docs                                   # validate static/sbom
-node --test package-sbom.test.mjs apply-vex.test.mjs
+node --test package-sbom.test.mjs apply-vex.test.mjs cyclonedx.test.mjs
 node generate.mjs --product reveal-server --platform node --version 2.2.1 --out out
 node merge-catalog.mjs --catalog ../../static/sbom/catalog.json --entries out/entries \
   --output out/site/catalog.json --changed-ids-file out/changed-ids.txt

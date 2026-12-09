@@ -176,7 +176,10 @@ export function removeExternalReferences(bom, expression) {
   return removed;
 }
 
-/** Drops components and dependency entries that are not reachable from the root. */
+/**
+ * Drops components and dependency entries that are not reachable from the root. An edge to
+ * a component the document never had is kept, so checkSbom rejects the incomplete graph.
+ */
 export function prune(bom) {
   const rootRef = bom.metadata.component['bom-ref'];
   const deps = dependencyMap(bom);
@@ -192,13 +195,14 @@ export function prune(bom) {
   }
   const keep = (component) =>
     [...walkComponents([component])].some((nested) => reachable.has(nested['bom-ref']));
-  const before = allComponents(bom).length;
+  const before = allComponents(bom).map((component) => component['bom-ref']);
   bom.components = bom.components.filter(keep);
   const knownRefs = new Set([rootRef, ...allComponents(bom).map((component) => component['bom-ref'])]);
+  const removedRefs = new Set(before.filter((ref) => ref && !knownRefs.has(ref)));
   bom.dependencies = bom.dependencies
     .filter((entry) => knownRefs.has(entry.ref))
-    .map((entry) => ({...entry, dependsOn: (entry.dependsOn ?? []).filter((ref) => knownRefs.has(ref))}));
-  return before - allComponents(bom).length;
+    .map((entry) => ({...entry, dependsOn: (entry.dependsOn ?? []).filter((ref) => !removedRefs.has(ref))}));
+  return before.length - allComponents(bom).length;
 }
 
 export function mergeProperties(...lists) {
