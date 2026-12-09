@@ -81,6 +81,8 @@ gh api repos/RevealBi/Documentation/dispatches \
 
 The token needs `contents: write` on this repository. `platform` defaults to `all` and `target` to `docs-pr`. The approval gate still applies.
 
+A release sends one event per product, for example `reveal-server` and `reveal-client`. The runs wait for each other and start one at a time, in the order they began waiting.
+
 ### One-time repository setup
 
 | Setting | Kind | Purpose |

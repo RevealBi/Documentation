@@ -59,9 +59,12 @@ permissions:
   contents: read
 
 # One publication at a time, so two runs never read and rewrite catalog.json concurrently.
+# A release can send several events at once (one per product). queue: max keeps every run
+# waiting for its turn; without it, a new waiting run cancels the one already waiting.
 concurrency:
   group: sbom-catalog-publish
   cancel-in-progress: false
+  queue: max
 
 jobs:
   plan:
