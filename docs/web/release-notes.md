@@ -19,6 +19,9 @@ import TabItem from '@theme/TabItem';
 
 ### Breaking Changes
 
+#### All Platforms
+- **Visualization DOM IDs**: In the Reveal SDK web client, dashboard visualizations no longer share the same `id="WidgetView"`. Each visualization now receives a unique, generated DOM ID. Applications that rely on the previous `#WidgetView` selector may need to update their CSS rules or DOM-based automation.
+
 #### Java and Node.js
 - On Linux, the engine now requires glibc 2.27 or later, as .NET 10 does (Ubuntu 18.04 or later, for example). Distributions with an older glibc, such as Ubuntu 16.04, can no longer start the engine.
 
