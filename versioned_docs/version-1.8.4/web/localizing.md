@@ -52,23 +52,21 @@ $.ig.RevealSdkSettings.localizedStringsProvider = function (element, context) {
 
 ![](images/localization-test-visualization-fields.jpg)
 
-`$.ig.RevealSdkSettings.localizedStringsProvider` is a dashboard-model pass: it walks the dashboard title, global filters, and widgets that are already part of the dashboard, and only ever sees elements that have been bound into that model. It does not hook into UI surfaces that are populated directly from a data source's schema, such as the field picker shown when adding a dashboard filter. The table below shows where each element type is actually raised.
+`$.ig.RevealSdkSettings.localizedStringsProvider` is invoked for supported dashboard and visualization titles and field metadata. It is not invoked for the fields listed when adding a dashboard filter; see [Localizing dashboard filter fields](#localizing-dashboard-filter-fields) below for how to localize that list. The table below shows what each element type is raised for.
 
 | Element type | Raised for |
 | --- | --- |
 | `DashboardTitle` | The dashboard's title |
 | `DashboardFilterTitle` | The title of a global (dashboard) filter that has already been added to the dashboard |
 | `VisualizationTitle` | A visualization's title |
-| `FieldLabel` | A field that is bound to the dashboard but not (yet) part of any visualization, nor used in a summarization definition |
-| `VisualizationFieldLabel` | A field that is being used in a visualization, and can have an aggregation applied to it |
-
-In other words, `FieldLabel` and `VisualizationFieldLabel` only cover fields that are already bound into a dashboard or a visualization — they are not raised for schema-driven pickers such as the field list shown when adding a dashboard filter. See [Localizing dashboard filter fields](#localizing-dashboard-filter-fields) below for how to localize that list.
+| `FieldLabel` | A source field available to a tabular visualization. This can include fields that are not currently selected by the visualization. |
+| `VisualizationFieldLabel` | A field or calculated column used by a visualization. The element includes its aggregation type, which is `Auto` for non-measure fields. |
 
 ## Localizing dashboard filter fields {#localizing-dashboard-filter-fields}
 
-When you choose **Add Dashboard Filter** and then **Select a field**, the field list shown there is populated directly from the data source's schema, not from the dashboard model. Because `$.ig.RevealSdkSettings.localizedStringsProvider` only processes elements already bound into the dashboard, it is never invoked for this list, and returning a translation from it has no effect on the field picker.
+When you choose **Add Dashboard Filter** and then **Select a field**, `$.ig.RevealSdkSettings.localizedStringsProvider` is not invoked for the fields in that list, so returning a translation from it has no effect there.
 
-To customize the field names shown in this list, use the `revealView.onFieldsInitializing` event instead. It is raised whenever a field list is being populated from a data source's schema — including the dashboard filter field picker — and lets you rename, remove, or reorder the fields shown.
+To customize the field names shown in this list, use the `revealView.onFieldsInitializing` event instead. It is raised when the fields of a data source are loaded in the visualization editor and for the field list shown when adding a dashboard filter, and lets you rename, remove, or reorder the fields shown.
 
 ```js
 revealView.onFieldsInitializing = function (args) {
@@ -80,7 +78,7 @@ revealView.onFieldsInitializing = function (args) {
 }
 ```
 
-Once a field is selected as a dashboard filter, the filter control continues to display the label assigned through `onFieldsInitializing`, consistent with what was shown in the picker.
+The label applies to the entries of the list. Once a field is selected, the filter's **Field** value shows the field's name from the data source.
 
 ## Example: Selecting the locale from a combo box
 
