@@ -10,6 +10,7 @@ Supported dashboard export formats:
 - Powerpoint
 
 Supported visualization export formats:
+- CSV (classic visualization menu only)
 - Excel
 - Image
 - PDF
@@ -25,11 +26,13 @@ A CSV export is performed when the end-user clicks the **CSV** menu item from th
 
 ![](images/export-csv.jpg)
 
-The **CSV** menu item can be shown/hidden by setting the `RevealView.showExportToCSV` property.
+The **CSV** menu item can be shown/hidden by setting the `RevealView.showExportToCsv` property.
 
 ```js
-revealView.showExportToCSV = false;
+revealView.showExportToCsv = false;
 ```
+
+When a visualization is maximized, the **CSV** menu item is available from the classic visualization menu. It is not available from the chart toolbar, which is shown when `revealView.showToolbar` is set to `true`.
 
 When the **CSV** menu item is clicked, the end-user is prompted with various options which allow them to change the name of the export, choose which visualization's data to include in the export, and whether to use formatted values or raw values.
 
