@@ -34,8 +34,10 @@ POST /api/reveal/ai/chat
 
 **Clear Session**
 ```
-DELETE /api/reveal/ai/chat/session
+DELETE /api/reveal/ai/chat/session?sessionId={sessionId}&datasourceId={datasourceId}
 ```
+
+Both query parameters are optional; see [Clearing a session](#clearing-a-session).
 
 ## Request Format
 
@@ -45,6 +47,7 @@ DELETE /api/reveal/ai/chat/session
   message: string,                // Natural language message/request
 
   // Optional context
+  sessionId?: string,             // Client session id: which of the user's conversations this is (see Conversation History)
   datasourceId?: string,          // Datasource to work with (omit it to let the AI choose from the catalog)
   dashboard?: string,             // Dashboard JSON for editing/analysis
   visualizationId?: string,       // Visualization ID for visualization-specific operations
@@ -61,6 +64,7 @@ DELETE /api/reveal/ai/chat/session
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
+| `sessionId` | string | No | Client session id. Requests from one user with the same `sessionId` continue one conversation; see [Conversation History](#conversation-history). `RevealSdkClient` sends one per browser tab. |
 | `datasourceId` | string | No | Identifier of the datasource to work with. Omit it to let the AI choose the datasources from the catalog. |
 | `message` | string | Yes | User's natural language message or request |
 | `dashboard` | string | No | Dashboard JSON (RDash format) for editing or analysis context |
@@ -209,14 +213,13 @@ data: {"error": "Datasource not found"}
 
 ## Conversation History
 
-Chat maintains server-side conversation history per user and datasource. This enables contextual follow-up questions and iterative refinements.
+Chat keeps each conversation on the server, in a chat session: its history and its current dashboard. This enables contextual follow-up questions and iterative refinements.
 
 **How History Works:**
 
-1. **Per-User Sessions**: Each user gets a separate conversation session per datasource
-2. **Automatic Context**: Previous questions and answers are automatically included in context for new requests
-3. **Persistent State**: History persists across multiple requests until explicitly cleared
-4. **Context in Prompts**: Full conversation history is provided to the LLM:
+1. **Automatic Context**: Previous questions and answers are automatically included in context for new requests
+2. **Persistent State**: History persists across requests until the session is cleared or expires
+3. **Context in Prompts**: The recent conversation history is provided to the LLM:
    ```
    Conversation history:
    - User: Show me sales by region
@@ -224,9 +227,101 @@ Chat maintains server-side conversation history per user and datasource. This en
    - User: Now filter to Q4 only
    ```
 
-**Managing History:**
+### Which session a request uses
 
-- **Clear history**: Send `DELETE /api/reveal/ai/chat/session` to reset the session
+A session belongs to one user (the `UserId` of the request's user context) and one client session id (the request's `sessionId`). Anonymous requests have no user id, so for them the session id alone identifies the session: anonymous clients that send the same id share it.
+
+- `RevealSdkClient` keeps one session id per browser tab, so each tab is its own conversation. A reload keeps the tab's id; "New chat" (`resetContext()`) switches to a new one. To manage the id yourself, for example one conversation across a user's tabs, set [`chatSessionId`](/ai/sdk-request-configuration#chat-session-id) in the client configuration.
+- Without a `sessionId`, an authenticated user has one session. Anonymous requests without a `sessionId` all share one session, which is only suitable for single-user local setups.
+- By default the datasource isn't part of the session: a request over another datasource replaces the conversation. To keep one conversation per datasource, or to split sessions by anything else, register a [chat session resolver](#custom-chat-sessions).
+
+A session runs one request at a time. A request that arrives while another one on the same session is still running gets HTTP 429 with the code `ai.session_busy`. Requests on different sessions run in parallel.
+
+### Clearing a session
+
+`DELETE /api/reveal/ai/chat/session` deletes the session that a chat request with the same `sessionId` and `datasourceId` uses, and nothing else. Send the same values, and whatever else your session resolver reads, as the chat requests do. Without a `sessionId`, an authenticated user's sessions are all deleted, unless a session resolver returns a key for that request. A session that is still running a request is deleted when the request ends.
+
+From the client, call `client.ai.chat.resetContext()` to start a new conversation, or `resetContext({ datasourceId })` to reset only that datasource's conversation when sessions are kept per datasource. See [Managing Conversation](/ai/sdk-chat#managing-conversation).
+
+### Limits
+
+Sessions live in server memory. Idle sessions expire (after 120 minutes for authenticated users and 10 minutes for anonymous ones, by default), and the number of sessions is capped: per authenticated user (`MaxSessionsPerUser`, 10), for anonymous users (`MaxAnonymousSessions`, 100) and in total (`MaxSessions`, 2000). Set them in the `RevealAI:ChatManager` configuration section (ASP.NET), the `chatManager` option (Node.js), or a `chatManager` entry in the plugin's additional options (Java). When an authenticated user reaches `MaxSessionsPerUser`, their least recently used idle session is dropped to make room; only when every one of their sessions is running a request does a new one get HTTP 429 (`ai.session_limit_per_user`). When `MaxSessions` is reached, an idle extra session of a user who holds several is dropped; if there's none, a new session gets HTTP 429 (`ai.session_limit_exceeded`), as do new anonymous sessions past `MaxAnonymousSessions`. A value of 0 or less removes a cap.
+
+### Custom chat sessions (Preview) {#custom-chat-sessions}
+
+:::info Preview
+
+The chat session resolver (`IChatSessionResolver` on ASP.NET, the `chatSessionResolver` callback on Node.js and Java) is a preview feature. It works as described below, but its names and shapes may still change.
+
+:::
+
+A chat session resolver splits a user's conversation into several sessions. It returns a key for each request, for example the datasource id for one conversation per datasource, or a workspace your user context provider read from a request header. Requests that resolve to the same key share a conversation.
+
+<Tabs groupId="code" queryString>
+  <TabItem value="aspnet" label="ASP.NET" default>
+
+Implement `IChatSessionResolver` and register it with `UseChatSessionResolver`:
+
+```csharp title="PerDatasourceChatSessionResolver.cs"
+using Reveal.Sdk.AI.Chat;
+
+public class PerDatasourceChatSessionResolver : IChatSessionResolver
+{
+    public Task<string?> ResolveChatSessionAsync(ChatSessionRequest request)
+        => Task.FromResult(request.DatasourceId);
+}
+```
+
+```csharp title="Program.cs"
+builder.Services.AddRevealAI()
+    .AddOpenAI()
+    .UseChatSessionResolver<PerDatasourceChatSessionResolver>();
+```
+
+  </TabItem>
+
+  <TabItem value="node" label="Node.js">
+
+Add `chatSessionResolver` to the plugin's `callbacks`. It returns the key, or a Promise of one:
+
+```javascript title="server.js"
+revealAI.withOptions({
+    // providers, profiles, ...
+    callbacks: {
+        chatSessionResolver: (userContext, { sessionId, datasourceId }) => datasourceId
+    }
+});
+```
+
+  </TabItem>
+
+  <TabItem value="java" label="Java">
+
+Register a `ChatSessionResolverCallback` under `"chatSessionResolver"`:
+
+```java title="Application.java"
+import io.revealbi.ai.ChatSessionResolverCallback;
+import io.revealbi.ai.RevealAIPlugin;
+
+ChatSessionResolverCallback chatSessionResolver =
+        (userContext, request) -> request.getDatasourceId();
+
+IRevealServer revealServer = new RevealServerBuilder()
+        .addPlugin(RevealAIPlugin.withOptions(aiPluginOptions, Map.of(
+                "chatSessionResolver", chatSessionResolver)))
+        .build();
+```
+
+  </TabItem>
+</Tabs>
+
+The resolver receives the request's user context (with whatever your user context provider put in it), the client `sessionId` and the `datasourceId`. It's called once for each chat request and once for each `DELETE` of a session. Keep in mind:
+
+- **The key is within the user and the session id.** Reveal adds them to it, so two signed-in users never share a session, even when the resolver returns the same key for both, and every split stays under one client session id. (Anonymous requests are kept apart by the session id alone.) Return `null` (Node.js also accepts `undefined` or `''`) for the default session, the one used without a resolver.
+- **The session id is untrusted client input.** It arrives trimmed, and an id longer than 64 characters is replaced by its SHA-256 hash.
+- **Each split-off session counts against the [limits](#limits).** With one session per datasource, a user holds up to one per datasource in each tab. Raise the limits to match, or users reach them sooner: authenticated users then lose their least recently used idle sessions, and anonymous users get HTTP 429.
+- **Clearing works per resolved session.** Send the `datasourceId` (and anything else your resolver reads) with the `DELETE` to clear one of the split-off sessions. A `DELETE` without one clears only the session the resolver returns for no datasource. On "New chat", `RevealSdkClient` also clears the sessions of the datasources it chatted on under the old session id.
+- **The resolver is time-limited.** On a chat request it runs within the request's time limit (HTTP 504, `ai.turn_timeout`). On a `DELETE` it gets 10 seconds; past that the request gets a 504 and nothing is deleted.
 
 ## Server-Side Implementation
 
