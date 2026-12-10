@@ -52,7 +52,33 @@ $.ig.RevealSdkSettings.localizedStringsProvider = function (element, context) {
 
 ![](images/localization-test-visualization-fields.jpg)
 
-You can use this way to customize the localization behavior for the following element types: `DashboardFilterTitle`, `DashboardTitle`, `FieldLabel`, `VisualizationFieldLabel` and `VisualizationTitle`.
+`$.ig.RevealSdkSettings.localizedStringsProvider` is invoked for supported dashboard and visualization titles and field metadata. It is not invoked for the fields listed when adding a dashboard filter; see [Localizing dashboard filter fields](#localizing-dashboard-filter-fields) below for how to localize that list. The table below shows what each element type is raised for.
+
+| Element type | Raised for |
+| --- | --- |
+| `DashboardTitle` | The dashboard's title |
+| `DashboardFilterTitle` | The title of a global (dashboard) filter that has already been added to the dashboard |
+| `VisualizationTitle` | A visualization's title |
+| `FieldLabel` | A source field available to a tabular visualization. This can include fields that are not currently selected by the visualization. |
+| `VisualizationFieldLabel` | A field or calculated column used by a visualization. The element includes its aggregation type, which is `Auto` for non-measure fields. |
+
+## Localizing dashboard filter fields {#localizing-dashboard-filter-fields}
+
+When you choose **Add Dashboard Filter** and then **Select a field**, `$.ig.RevealSdkSettings.localizedStringsProvider` is not invoked for the fields in that list, so returning a translation from it has no effect there.
+
+To customize the field names shown in this list, use the `revealView.onFieldsInitializing` event instead. It is raised when the fields of a data source are loaded in the visualization editor and for the field list shown when adding a dashboard filter, and lets you rename, remove, or reorder the fields shown.
+
+```js
+revealView.onFieldsInitializing = function (args) {
+    var editedFields = args.fields;
+    // change name to show to Spend field to Spent
+    var fieldToChange = editedFields.find(f => f.name == "Spend");
+    if (fieldToChange) { fieldToChange.label = "Spent"; }
+    args.fields = editedFields;
+}
+```
+
+The label applies to the entries of the list. Once a field is selected, the filter's **Field** value shows the field's name from the data source.
 
 ## Example: Selecting the locale from a combo box
 

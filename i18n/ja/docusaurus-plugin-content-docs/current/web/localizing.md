@@ -52,7 +52,37 @@ RevealSdkSettings.localizedStringsProvider = function (element, context) {
 
 ![](images/localization-test-visualization-fields.jpg)
 
-この方法を使用して、要素タイプ `DashboardFilterTitle`、`DashboardTitle`、`FieldLabel`、`VisualizationFieldLabel`、および `VisualizationTitle` のローカライズ動作をカスタマイズできます。
+`localizedStringsProvider` は、ダッシュボードの読み込み時に、そのタイトルとフィールド ラベルに対して呼び出されます。また、表示形式エディターやダッシュボード フィルターの追加時にデータ ソースのフィールドが一覧表示されるときにも、それらのフィールドに対して呼び出されます。以下の表は、各要素タイプが何に対して発生するかを示しています。
+
+| 要素タイプ | 発生する対象 |
+| --- | --- |
+| `DashboardTitle` | ダッシュボードのタイトル |
+| `DashboardFilterTitle` | すでにダッシュボードに追加されているグローバル (ダッシュボード) フィルターのタイトル |
+| `VisualizationTitle` | 表示形式のタイトル |
+| `FieldLabel` | 表形式データの表示形式で使用できるソース フィールド。表示形式で現在選択されていないフィールドも含まれる場合があります。ダッシュボード フィルターの追加時に一覧表示されるフィールドに対しても発生します。 |
+| `VisualizationFieldLabel` | 表示形式で使用されているフィールドまたは計算列。この要素には集計タイプが含まれ、メジャー以外のフィールドでは `Auto` になります。 |
+
+## ダッシュボード フィルターのフィールドをローカライズする {#localizing-dashboard-filter-fields}
+
+**[ダッシュボード フィルターの追加]** を選択し、続けて **[フィールドの選択]** を選択すると、一覧の各フィールドに対して、`FieldLabel` 要素を引数として `localizedStringsProvider` が呼び出されます。返されたラベルは一覧に表示され、フィールドを選択した後はフィルターの **[フィールド]** の値としても表示されます。
+
+:::note
+これはバージョン 2.3.0 以降に適用されます。それより前のバージョンでは、この一覧に対して `localizedStringsProvider` は呼び出されません。
+:::
+
+この一覧に表示されるフィールド名は、`revealView.onFieldsInitializing` イベントでもカスタマイズできます。このイベントは、表示形式エディターでデータ ソースのフィールドが読み込まれるとき、およびダッシュボード フィルターの追加時に表示されるフィールド一覧に対して発生し、表示されるフィールドの名前変更、削除、並べ替えができます。
+
+```js
+revealView.onFieldsInitializing = function (args) {
+    var editedFields = args.fields;
+    // Spend フィールドの表示名を Spent に変更する
+    var fieldToChange = editedFields.find(f => f.name == "Spend");
+    if (fieldToChange) { fieldToChange.label = "Spent"; }
+    args.fields = editedFields;
+}
+```
+
+フィールドを選択した後、フィルターの **[フィールド]** の値には、一覧に表示されていたものと同じく、`onFieldsInitializing` で設定したラベルが表示されます。
 
 ## 例: コンボ ボックスからロケールを選択する
 
