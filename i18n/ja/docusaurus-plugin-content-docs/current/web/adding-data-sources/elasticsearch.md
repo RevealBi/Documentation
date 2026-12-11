@@ -39,11 +39,21 @@ builder.Services.AddControllers().AddReveal( builder =>
 Node.js アプリケーションの場合、Elasticsearch データ ソースはメインの Reveal SDK パッケージにすでに含まれています。標準の Reveal SDK セットアップ以外に追加のインストールは必要ありません。
 
   </TabItem>
+  <TabItem value="java" label="Java">
+
+Java アプリケーションの場合、Elasticsearch データ ソースは Java SDK 2.0.0 以降のメインの Reveal SDK パッケージに含まれています。標準の Reveal SDK セットアップ以外に追加のインストールは必要ありません。
+
+  </TabItem>
 </Tabs>
 
 ### 接続の構成
 
 Elasticsearch のすべての接続プロパティは、データ ソース プロバイダーの実装を通じてサーバー側で構成されます。
+
+以下の例では、2 つの代替データ ソース項目を構成します。プロバイダーは、クライアントが割り当てた ID によって各項目を識別します (「[データ ソース項目の作成](#データ-ソース項目の作成)」を参照してください)。
+
+- `elasticsearchDataSourceItemId` は、インデックスのドキュメントを読み取ります。
+- `elasticsearchDataSourceItemCustomQueryId` は、インデックスを読み取る代わりにカスタムの Elasticsearch SQL クエリを実行します。
 
 <Tabs groupId="code" queryString>
   <TabItem value="aspnet" label="ASP.NET" default>
@@ -185,15 +195,63 @@ const dataSourceProvider = async (userContext: IRVUserContext | null, dataSource
 ```
 
   </TabItem>
+  <TabItem value="java" label="Java">
+
+```java
+// データ ソース プロバイダーを作成する
+public class DataSourceProvider implements IRVDataSourceProvider {
+
+    @Override
+    public RVDataSourceItem changeDataSourceItem(IRVUserContext userContext, String dashboardId, RVDataSourceItem dataSourceItem) {
+        // 必須: 基になるデータ ソースを更新する
+        changeDataSource(userContext, dataSourceItem.getDataSource());
+
+        if (dataSourceItem instanceof RVElasticsearchDataSourceItem elasticsearchDataSourceItem) {
+            // 特定のインデックスを使用して構成する
+            if ("elasticsearchDataSourceItemId".equals(dataSourceItem.getId())) {
+                elasticsearchDataSourceItem.setIndex("kibana_sample_data_ecommerce");
+            }
+
+            // またはカスタム SQL クエリを使用して構成する
+            if ("elasticsearchDataSourceItemCustomQueryId".equals(dataSourceItem.getId())) {
+                elasticsearchDataSourceItem.setCustomQuery("SELECT * FROM \"kibana_sample_data_ecommerce\" WHERE \"customer_first_name\" = 'Eddie'");
+            }
+
+            // フィールドの複数値処理を構成する
+            elasticsearchDataSourceItem.setFieldMultiValueLeniency(true);
+        }
+
+        return dataSourceItem;
+    }
+
+    @Override
+    public RVDashboardDataSource changeDataSource(IRVUserContext userContext, RVDashboardDataSource dataSource) {
+        if (dataSource instanceof RVElasticsearchDataSource elasticsearchDataSource) {
+            // 接続プロパティを構成する
+            elasticsearchDataSource.setNodes(List.of("http://localhost:9200"));
+
+            // オプション: SSL/TLS 証明書フィンガープリントを構成する
+            elasticsearchDataSource.setCertificateFingerprint("your_certificate_fingerprint");
+
+            // オプション: データ ソース レベルでフィールドの複数値処理を構成する
+            elasticsearchDataSource.setFieldMultiValueLeniency(true);
+        }
+
+        return dataSource;
+    }
+}
+```
+
+  </TabItem>
 </Tabs>
 
 :::danger 重要
-`ChangeDataSourceAsync` メソッドでデータ ソースに加えられた変更は、`ChangeDataSourceItemAsync` メソッドに引き継がれません。両方のメソッドでデータ ソース プロパティを更新する**必要があります**。上記の例に示すように、`ChangeDataSourceItemAsync` メソッド内で `ChangeDataSourceAsync` メソッドを呼び出し、データ ソース項目の基になるデータ ソースをパラメーターとして渡すことをお勧めします。
+データ ソース メソッド (ASP.NET では `ChangeDataSourceAsync`、Node.js では `dataSourceProvider`、Java では `changeDataSource`) でデータ ソースに加えられた変更は、データ ソース項目メソッド (ASP.NET では `ChangeDataSourceItemAsync`、Node.js では `dataSourceItemProvider`、Java では `changeDataSourceItem`) に引き継がれません。両方のメソッドでデータ ソース プロパティを更新する**必要があります**。上記の例に示すように、データ ソース項目メソッド内でデータ ソース メソッドを呼び出し、データ ソース項目の基になるデータ ソースをパラメーターとして渡すことをお勧めします。
 :::
 
 ### 認証
 
-Elasticsearch の認証は、個人アクセス トークンを使用してサーバー側で処理されます。認証オプションの詳細については、「[認証](../authentication.md#ユーザー名パスワード認証)」トピックを参照してください。
+Elasticsearch の認証は、ユーザー名とパスワードの資格情報を使用してサーバー側で処理されます。認証オプションの詳細については、「[認証](../authentication.md#ユーザー名パスワード認証)」トピックを参照してください。
 
 <Tabs groupId="code" queryString>
   <TabItem value="aspnet" label="ASP.NET" default>
@@ -240,6 +298,38 @@ const authenticationProvider = async (userContext:IRVUserContext | null, dataSou
 ```
 
   </TabItem>
+  <TabItem value="java" label="Java">
+
+```java
+public class AuthenticationProvider implements IRVAuthenticationProvider {
+    @Override
+    public IRVDataSourceCredential resolveCredentials(IRVUserContext userContext, RVDashboardDataSource dataSource) {
+        if (dataSource instanceof RVElasticsearchDataSource) {
+            return new RVUsernamePasswordDataSourceCredential("elastic", "your_password");
+        }
+        return null;
+    }
+}
+```
+
+  </TabItem>
+</Tabs>
+
+### プロバイダーの登録
+
+Java では、データ ソース プロバイダーと認証プロバイダーを `RevealServerBuilder` に登録します。Reveal サーバーは、登録されたプロバイダーのみを呼び出します。「[Server SDK のインストール](../install-server-sdk.md)」に示すように、`RevealServerBuilder` で構築したサーバーを `RevealEngineServlet` に渡します。
+
+<Tabs groupId="code" queryString>
+  <TabItem value="java" label="Java">
+
+```java
+new RevealServerBuilder()
+    .setDataSourceProvider(new DataSourceProvider())
+    .setAuthenticationProvider(new AuthenticationProvider())
+    .build();
+```
+
+  </TabItem>
 </Tabs>
 
 ## クライアント側の実装
@@ -276,6 +366,8 @@ revealView.onDataSourcesRequested = (callback) => {
 
 データ ソース項目は、ユーザーが表示形式のために選択できる Elasticsearch データ ソース内の特定のデータセットを表します。クライアント側では、ID、タイトル、サブタイトルを指定するだけです。
 
+各データ ソース項目の `id` は、サーバー側のデータ ソース プロバイダーが確認する ID と一致する必要があります。以下の例では、「[接続の構成](#接続の構成)」に示した代替ごとに項目を 1 つずつ作成します。`elasticsearchDataSourceItemId` は `kibana_sample_data_ecommerce` インデックスを読み取り、`elasticsearchDataSourceItemCustomQueryId` はカスタム SQL クエリを実行します。アプリケーションに必要な項目のみを作成してください。
+
 ```js
 revealView.onDataSourcesRequested = (callback) => {
     // データ ソースを作成する
@@ -283,13 +375,19 @@ revealView.onDataSourcesRequested = (callback) => {
     elasticsearchDS.title = "My Elasticsearch Data Source";
     elasticsearchDS.subtitle = "Elasticsearch";
     
-    // データ ソース アイテムを作成する
+    // インデックスを読み取るデータ ソース アイテムを作成する
     const elasticsearchDSI = new RVElasticsearchDataSourceItem(elasticsearchDS);
-    elasticsearchDSI.id = "my-data-source-item";
+    elasticsearchDSI.id = "elasticsearchDataSourceItemId";
     elasticsearchDSI.title = "My Elasticsearch Data Source Item";
     elasticsearchDSI.subtitle = "Elasticsearch";
 
-    callback(new RevealDataSources([elasticsearchDS], [elasticsearchDSI], false));
+    // カスタム SQL クエリを実行するデータ ソース アイテムを作成する
+    const customQueryDSI = new RVElasticsearchDataSourceItem(elasticsearchDS);
+    customQueryDSI.id = "elasticsearchDataSourceItemCustomQueryId";
+    customQueryDSI.title = "My Elasticsearch Custom Query";
+    customQueryDSI.subtitle = "Elasticsearch";
+
+    callback(new RevealDataSources([elasticsearchDS], [elasticsearchDSI, customQueryDSI], false));
 };
 ```
 
@@ -313,6 +411,12 @@ revealView.onDataSourcesRequested = (callback) => {
 
 * [RVElasticsearchDataSource](https://help.revealbi.io/api/javascript/latest/classes/rvelasticsearchdatasource.html) - Elasticsearch データ ソースを表します
 * [RVElasticsearchDataSourceItem](https://help.revealbi.io/api/javascript/latest/classes/rvelasticsearchdatasourceitem.html) - Elasticsearch データ ソース項目を表します
+
+</TabItem>
+<TabItem value="java" label="Java">
+
+* [RVElasticsearchDataSource](https://help.revealbi.io/api/java/latest/io/revealbi/core/data/RVElasticsearchDataSource.html) - Elasticsearch データ ソースを表します
+* [RVElasticsearchDataSourceItem](https://help.revealbi.io/api/java/latest/io/revealbi/core/data/RVElasticsearchDataSourceItem.html) - Elasticsearch データ ソース項目を表します
 
 </TabItem>
 </Tabs>
