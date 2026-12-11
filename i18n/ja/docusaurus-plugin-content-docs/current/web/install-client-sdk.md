@@ -109,6 +109,12 @@ ESM ビルドを自分でホストする場合は、コピーしたファイル�
 </script>
 ```
 
+:::note 階級区分図のマップ ファイル
+
+SDK の JavaScript ファイルを自分でホストしている場合でも、階級区分図はマップ ファイルを Infragistics CDN から読み込みます。マップ ファイルもホストする方法については、[マップ ファイルのセルフホスト](../user/chart-types/choropleth-map.md#self-hosting-map-files)を参照してください。
+
+:::
+
 ## サーバー URL を構成する
 
 Reveal SDK サーバーがクライアント アプリケーションとは異なる URL でホストされている場合は、`RevealSdkSettings.setBaseUrl` を呼び出します。この設定は、ダッシュボードを読み込む前、またはサーバー要求を行う SDK リソースを作成する前に 1 回だけ行う必要があります。

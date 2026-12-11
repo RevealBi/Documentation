@@ -38,6 +38,12 @@ https://dl.revealbi.io/reveal/libs/[var:sdkVersion]/reveal-sdk-distribution-js.z
 <script src="./assets/reveal/infragistics.reveal.js"></script>
 ```
 
+:::note 階級区分図のマップ ファイル
+
+SDK の JavaScript ファイルを自分でホストしている場合でも、階級区分図はマップ ファイルを Infragistics CDN から読み込みます。マップ ファイルもホストする方法については、[マップ ファイルのセルフホスト](../user/chart-types/choropleth-map.md#self-hosting-map-files)を参照してください。
+
+:::
+
 ### 依存関係の追加
 Reveal SDK が正しく機能するには、次の依存関係が必要です。
 
