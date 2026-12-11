@@ -22,6 +22,9 @@ import TabItem from '@theme/TabItem';
 #### Java and Node.js
 - On Linux, the engine now requires glibc 2.27 or later, as .NET 10 does (Ubuntu 18.04 or later, for example). Distributions with an older glibc, such as Ubuntu 16.04, can no longer start the engine.
 
+#### Node.js
+- The Node.js SDK now requires Node.js 22.12 or later, because a library it uses to download and start Chromium for exports requires it. On Node.js 16.13 to 22.11, Yarn 1 stops the install with an engine error, and so does npm with `engine-strict=true` (`EBADENGINE`). Plain npm installs with a warning, and then the application does not start: `require('reveal-sdk-node')` fails with `Error [ERR_REQUIRE_ESM]: require() of ES Module ... not supported`, even if the application never exports. Upgrade to Node.js 22.12 or later (22, 24 or 26). If you cannot upgrade yet, pin the previous `reveal-sdk-node` version exactly, without `^` or `~`.
+
 #### ASP.NET
 - In a .NET 10 project, `Reveal.Sdk.AspNetCore` now depends on version 10.0.0 or later of `Microsoft.AspNetCore.Mvc.NewtonsoftJson`, `Microsoft.Extensions.Hosting` and `Microsoft.Extensions.ObjectPool`. A .NET 10 application that references an older version of one of them no longer builds, and fails with `error NU1605: Detected package downgrade`. Update the reference to 10.0.0 or later, or remove it. .NET 8 projects are not affected.
 
@@ -31,6 +34,10 @@ import TabItem from '@theme/TabItem';
 
 - After the engine process stopped, the server answered every request with 503 but gave the application no way to detect it, so health checks kept reporting it as healthy. It now reports the failure through `IRevealServer.getStatus()`.
 - Server-side exports now fail with an `ExportException` when the export fails on the server. Previously, `export` and the `exportTo...` methods that write a file returned the error text in place of the file path. If your code checks the returned path, handle the exception instead, as shown in [Server Export](https://help.revealbi.io/web/server-export/?code=java#example-exporting-on-the-server).
+
+#### Node.js
+
+- The first export on a machine with no Chromium no longer hangs after "Chromium download finished" on Node.js 24.16, 24.17 and 26.1 or later.
 
 ## 2.3.2 (November 12, 2026)
 
