@@ -7,7 +7,7 @@ sidebar_label: コンテキストメニューによるインサイト
 
 このガイドでは、RevealView ダッシュボードのコンテキストメニューに AI を活用したインサイトオプションを追加する方法を説明します。ユーザーはダッシュボードや個々のビジュアライゼーションを右クリックして、要約、分析、予測を生成できるようになります。
 
-## インサイトメニュー項目の追加
+## インサイトメニュー項目の追加 {#adding-insight-menu-items}
 
 `onMenuOpening` イベントを使用して、AI インサイトをトリガーするカスタムメニュー項目を追加します：
 
@@ -56,7 +56,7 @@ revealView.onMenuOpening = function (visualization, args) {
 };
 ```
 
-## ストリーミングサポートの追加
+## ストリーミングサポートの追加 {#adding-streaming-support}
 
 よりインタラクティブな体験のために、ストリーミングを使用してインサイトを生成しながら表示します：
 
@@ -89,7 +89,8 @@ function createInsightMenuItem(label, dashboard, insightType, visualizationId = 
       showError(error);
     });
 
-    await stream.finalResponse();
+    const result = await stream.finalResponse();
+    console.log(result.finishReason, result.usage);
     hideProgressIndicator();
   });
 }

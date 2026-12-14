@@ -7,9 +7,9 @@ sidebar_label: エラーハンドリング
 
 このトピックでは、Reveal SDK AI クライアントを使用する際のエラー処理方法について説明します。
 
-## エラーハンドリング
+## エラーハンドリング {#error-handling}
 
-### 非ストリーミング
+### 非ストリーミング {#non-streaming}
 
 リクエストを try/catch ブロックで囲みます。
 
@@ -45,7 +45,7 @@ try {
 }
 ```
 
-### ストリーミング
+### ストリーミング {#streaming}
 
 ストリームの `error` イベントをリッスンします。
 
@@ -88,7 +88,7 @@ for await (const event of stream) {
 
 | 定数 | `code` | HTTP ステータス | 原因 |
 |---|---|---|---|
-| `ProfileNotFound` | `ai.profile_not_found` | 400 | リクエストされた[プロファイル](providers-overview.md)が存在しません。 |
+| `ProfileNotFound` | `ai.profile_not_found` | 400 | リクエストされた[プロファイル](providers-overview.md#profiles)が存在しません。 |
 | `ProfileNotAllowed` | `ai.profile_not_allowed` | 403 | ユーザーはリクエストされたプロファイルを使用できません。[プロファイルの選択](profile-selection.md)を参照してください。 |
 | `ConnectionInvalid` | `ai.connection_invalid` | 400 | ユーザー自身の接続を使用できません。[動的プロファイル](byok.md)を参照してください。 |
 | `NotEntitled` | `ai.not_entitled` | 403 | ユーザーのプランにこの機能またはプロファイルが含まれていません。 |

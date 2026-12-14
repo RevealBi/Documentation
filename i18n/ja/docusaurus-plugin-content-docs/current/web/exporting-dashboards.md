@@ -10,8 +10,10 @@ Reveal SDK を使用すると、ダッシュボードと表示形式の両方を
 - PowerPoint
 
 サポートされている視覚化エクスポート形式:
+- CSV (従来の表示形式メニューのみ)
 - Excel
 - 画像
+- PDF
 
 すべてのエクスポート オプションは、ダッシュボードを開いたとき、または視覚化を最大化したときに、`RevealView` オーバー フロー メニューの **[エクスポート]** メニュー項目にあります。
 
@@ -24,11 +26,13 @@ CSV エクスポートは、エンドユーザーが **[エクスポート]** �
 
 ![](images/export-csv.jpg)
 
-**[CSV]** メニュー項目は、`RevealView.showExportToCSV` プロパティを設定することで表示/非表示にできます。
+**[CSV]** メニュー項目は、`RevealView.showExportToCsv` プロパティを設定することで表示/非表示にできます。
 
 ```js
-revealView.showExportToCSV = false;
+revealView.showExportToCsv = false;
 ```
+
+表示形式を最大化した場合、**[CSV]** メニュー項目は従来の表示形式メニューから使用できます。`revealView.showToolbar` を `true` に設定すると表示されるチャート ツールバーからは使用できません。
 
 **[CSV]** メニュー項目をクリックすると、エンドユーザーにさまざまなオプションの入力を求められます。これにより、ユーザーはエクスポートの名前を変更したり、エクスポートに含める表示形式のデータを選択したり、フォーマットされた値を使用するか生の値を使用するかを選択できます。
 
@@ -162,11 +166,13 @@ revealView.showExportToPDF = false;
 
 ![](images/export-powerpoint.jpg)
 
-**PowerPoint** メニュー項目は、`RevealView.ShowExportToPowerpoint` プロパティを設定することで表示/非表示にできます。
+**PowerPoint** メニュー項目はデフォルトで非表示です。ダッシュボードから PowerPoint にエクスポートできるようにするには、`revealView.showExportToPowerPoint` を `true` に設定します。
 
 ```js
-revealView.showExportToPowerPoint = false;
+revealView.showExportToPowerPoint = true;
 ```
+
+現在、個々の表示形式のエクスポート メニューからは PowerPoint を使用できません。
 
 **PowerPoint** メニュー項目をクリックすると、エンドユーザーは、PowerPoint ドキュメントのタイトルを変更したり、ドキュメントに含める表示形式、各表示形式のタイトルと説明、およびブランディングを選択したりできるさまざまなオプションが表示されます。
 

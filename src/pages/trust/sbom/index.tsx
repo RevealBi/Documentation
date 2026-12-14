@@ -278,6 +278,14 @@ export default function SbomPage(): React.JSX.Element {
             SBOM also includes a VEX assessment for known vulnerabilities identified when the
             release was reviewed.
           </p>
+          <p>
+            Each SBOM lists the published package and the dependencies resolved when the SBOM
+            was generated. Your application can resolve different dependency versions, for
+            example through Maven dependency management or npm version ranges.
+            Platform-independent SBOMs do not include components that are selected or
+            downloaded at install or run time, such as the OS-specific Reveal engine or a
+            headless browser.
+          </p>
         </div>
         <span className={styles.formatBadge}>
           <span aria-hidden="true">✓</span>

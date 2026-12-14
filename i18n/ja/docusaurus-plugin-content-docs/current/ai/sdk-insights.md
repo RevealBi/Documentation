@@ -7,7 +7,7 @@ sidebar_label: インサイト
 
 `client.ai.insights.get()` メソッドは、ダッシュボードやビジュアライゼーションから AI を活用したサマリー、分析、予測を生成します。
 
-## 基本的な使い方
+## 基本的な使い方 {#basic-usage}
 
 ```typescript
 import { RevealSdkClient } from '@revealbi/api';
@@ -22,9 +22,12 @@ const insight = await client.ai.insights.get({
 
 console.log(insight.explanation);
 // "Sales revenue reached $2.4M in Q4 2024..."
+
+console.log(insight.finishReason);
+console.log(insight.usage?.inputTokens, insight.usage?.outputTokens);
 ```
 
-## インサイトタイプ
+## インサイトタイプ {#insight-types}
 
 `type` パラメーターを指定して、分析の種類を制御します:
 
@@ -49,7 +52,7 @@ const forecast = await client.ai.insights.get({
 });
 ```
 
-## ダッシュボードオブジェクトの使用
+## ダッシュボードオブジェクトの使用 {#using-dashboard-objects}
 
 ダッシュボード ID の代わりに、ダッシュボードオブジェクトを直接渡すこともできます:
 
@@ -61,7 +64,7 @@ const insight = await client.ai.insights.get({
 });
 ```
 
-## ビジュアライゼーションレベルのインサイト
+## ビジュアライゼーションレベルのインサイト {#visualization-level-insights}
 
 ビジュアライゼーション ID を指定して、特定のビジュアライゼーションを分析します:
 
@@ -73,13 +76,13 @@ const insight = await client.ai.insights.get({
 });
 ```
 
-## ストリーミング
+## ストリーミング {#streaming}
 
 任意のリクエストに `stream: true` を追加すると、リアルタイムでレスポンスを受信できます。利用パターンと例については、[ストリーミングレスポンス](./sdk-streaming.md)を参照してください。
 
 ---
 
-## リクエストパラメーター
+## リクエストパラメーター {#request-parameters}
 
 すべてのパラメーターは単一のリクエストオブジェクトで渡します:
 
@@ -95,12 +98,19 @@ const insight = await client.ai.insights.get({
 
 \* `dashboard` または `dashboardId` のいずれかを指定する必要があります
 
-## レスポンスタイプ
+## レスポンスタイプ {#response-type}
 
 ```typescript
+interface TokenUsage {
+  inputTokens: number;
+  outputTokens: number;
+}
+
 interface InsightResponse {
-  explanation: string;  // Complete AI-generated explanation
+  explanation: string;     // Complete AI-generated explanation
+  finishReason?: string;   // Stop reason returned by the LLM
+  usage?: TokenUsage;      // Provider token usage, when available
 }
 ```
 
-`explanation` フィールドには、非ストリーミングモードでもストリーミングモードでも、完全なインサイトテキストが含まれます。
+`explanation` フィールドには、非ストリーミングモードでもストリーミングモードでも、完全なインサイトテキストが含まれます。`finishReason` は生成が停止した理由を報告し、`usage` は利用可能な場合にプロバイダーのトークン数を公開します。
