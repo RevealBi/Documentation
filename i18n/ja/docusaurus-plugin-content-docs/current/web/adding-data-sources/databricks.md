@@ -193,7 +193,7 @@ public class DataSourceProvider implements IRVDataSourceProvider {
 
     public RVDataSourceItem changeDataSourceItem(IRVUserContext userContext, String dashboardId, RVDataSourceItem dataSourceItem) {
         // Required: Update the underlying data source
-        changeDataSource(userContext, databricksItem.getDataSource());
+        changeDataSource(userContext, dataSourceItem.getDataSource());
 
         if (dataSourceItem instanceof RVDatabricksDataSourceItem databricksItem) {            
             // Configure specific item properties if needed
