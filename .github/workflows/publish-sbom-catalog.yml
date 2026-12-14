@@ -295,8 +295,16 @@ jobs:
       # discard the VEX assessment commits pushed to it.
       - name: Check that the release has no open SBOM branch
         run: |
-          if git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null; then
+          # With --exit-code, 0 means the branch exists and 2 means it does not. Anything else is
+          # a failed lookup, which must not be read as "no branch".
+          status=0
+          git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null || status=$?
+          if [ "$status" -eq 0 ]; then
             echo "::error::Branch $BRANCH already exists. Merge or close its pull request and delete the branch first."
+            exit 1
+          fi
+          if [ "$status" -ne 2 ]; then
+            echo "::error::Could not check whether branch $BRANCH exists (git ls-remote exited with $status)."
             exit 1
           fi
 
