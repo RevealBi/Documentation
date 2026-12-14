@@ -14,6 +14,7 @@ import TabItem from '@theme/TabItem';
 
 ### Improvements
 
+- The Data Grid now shades every other row, which makes wide grids easier to read across. The shading is on by default, with colors the grid derives from the theme's row background, darker on light themes and lighter on dark themes. There is no setting to turn it off or to change its color. Cells with a conditional formatting background keep that background, and PDF and image exports show the shading too. See [Row Shading](https://help.revealbi.io/user/chart-types/grid-chart/#row-shading).
 - The ASP.NET SDK packages (`Reveal.Sdk.AspNetCore`, `Reveal.Sdk.Data`, the `Reveal.Sdk.Data.*` data source packages and `Reveal.Sdk.Cache.Redis`) now include a .NET 10 build next to the .NET 8 one. Projects that target .NET 10 use it automatically, and .NET 8 projects keep working unchanged.
 - The Java and Node.js SDKs now run their engine on .NET 10. The engine includes its own runtime, so there is still nothing to install.
 
