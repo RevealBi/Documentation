@@ -44,6 +44,45 @@ for (const qualified of [true, false]) {
   });
 }
 
+for (const placement of ['under the root component', 'under a top-level component']) {
+  test(`A finding matches a component nested ${placement}`, () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'reveal-vex-'));
+    const sbomPath = path.join(directory, 'test.cdx.json');
+    const write = (name, value) => fs.writeFileSync(path.join(directory, name), JSON.stringify(value));
+    const component = (name, components) => ({
+      type: 'library', name, version: '1.0.0', 'bom-ref': `pkg:npm/${name}@1.0.0`, purl: `pkg:npm/${name}@1.0.0`,
+      ...(components ? { components } : {}),
+    });
+    // An SBOM shipped in a package can describe a bundled library inside the component that bundles it.
+    const nested = [component('middle', [component('nested')])];
+    try {
+      write('test.cdx.json', {
+        bomFormat: 'CycloneDX', specVersion: '1.7', version: 1,
+        ...(placement === 'under the root component'
+          ? { metadata: { component: component('root', nested) }, components: [component('other')] }
+          : { metadata: { component: component('root') }, components: [component('other'), component('outer', nested)] }),
+      });
+      write('scan.json', { results: [{ source: { path: sbomPath }, packages: [{
+        package: { ecosystem: 'npm', name: 'nested', version: '1.0.0' },
+        vulnerabilities: [{ id: 'GHSA-test', summary: 'Fixture advisory' }],
+      }] }] });
+      write('assessments.json', {
+        schemaVersion: 1,
+        assessment: { date: '2026-11-13T00:00:00Z', organization: 'Test', scope: 'Fixture', method: 'Fixture', scanner: { name: 'Test', version: '1', mode: 'offline', databaseSnapshot: '2026-11-13' } },
+        decisions: [{ ecosystem: 'npm', package: 'nested', version: '1.0.0', advisory: 'GHSA-test', analysis: { state: 'in_triage', detail: 'Fixture' } }],
+      });
+      const result = spawnSync(process.execPath, [script, '--scan', path.join(directory, 'scan.json'), '--assessments', path.join(directory, 'assessments.json'), '--sbom-root', directory], { encoding: 'utf8' });
+      assert.equal(result.status, 0, result.stderr);
+      assert.deepEqual(JSON.parse(fs.readFileSync(sbomPath, 'utf8')).vulnerabilities[0].affects, [{ ref: 'pkg:npm/nested@1.0.0' }]);
+    } finally {
+      const resolved = fs.realpathSync(directory);
+      assert.equal(path.dirname(resolved).toLowerCase(), fs.realpathSync(os.tmpdir()).toLowerCase());
+      assert.ok(path.basename(resolved).startsWith('reveal-vex-'));
+      fs.rmSync(resolved, { recursive: true });
+    }
+  });
+}
+
 test('A failed run leaves every SBOM unchanged', () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'reveal-vex-'));
   const write = (name, value) => fs.writeFileSync(path.join(directory, name), JSON.stringify(value));
