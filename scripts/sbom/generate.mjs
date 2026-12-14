@@ -40,7 +40,7 @@ import {
   resolvePackages,
   scanEmbedded,
 } from './lib/ecosystems.mjs';
-import {assertRtmVersion, fill, loadConfig, parseArgs, platformConfig, requireArg, sha256} from './lib/util.mjs';
+import {assertRtmVersion, fill, loadConfig, parseArgs, platformConfig, productConfig, requireArg, sha256} from './lib/util.mjs';
 
 const CDX_MEDIA_TYPE = 'application/vnd.cyclonedx+json';
 const MANIFEST_SCHEMA_URL = 'https://help.revealbi.io/sbom/bundle-manifest.schema.json';
@@ -324,13 +324,19 @@ async function main() {
   const productKey = requireArg(args, 'product');
   const version = requireArg(args, 'version');
   assertRtmVersion(version);
+  const product = productConfig(config, productKey);
   const platformArg = args.platform ?? 'all';
-  const platformKeys = platformArg === 'all' ? Object.keys(config.products[productKey]?.platforms ?? {}) : platformArg.split(',');
+  const platformKeys = platformArg === 'all' ? Object.keys(product.platforms) : platformArg.split(',');
+  // No lane would run with zero or a non-number, and the platform would be written without its documents.
+  const concurrency = Number(args.concurrency ?? 3);
+  if (!Number.isInteger(concurrency) || concurrency < 1) {
+    throw new Error(`--concurrency must be a whole number of 1 or more, got '${args.concurrency}'.`);
+  }
   const options = {
     version,
     out: path.resolve(args.out ?? 'out'),
     layout: args.layout ?? 'docs',
-    concurrency: Number(args.concurrency ?? 3),
+    concurrency,
     keepWork: Boolean(args.keepWork),
   };
   const generated = [];

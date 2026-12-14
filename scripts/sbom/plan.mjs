@@ -4,7 +4,7 @@
 //
 //   node plan.mjs --product reveal-server --platform all --version 2.2.2
 import {appendFile} from 'node:fs/promises';
-import {assertRtmVersion, loadConfig, parseArgs, platformConfig, requireArg} from './lib/util.mjs';
+import {assertRtmVersion, loadConfig, parseArgs, platformConfig, productConfig, requireArg} from './lib/util.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const config = await loadConfig();
@@ -12,8 +12,7 @@ const productKey = requireArg(args, 'product');
 const version = requireArg(args, 'version');
 assertRtmVersion(version);
 
-const product = config.products[productKey];
-if (!product) throw new Error(`Unknown product '${productKey}'. Known: ${Object.keys(config.products).join(', ')}.`);
+const product = productConfig(config, productKey);
 const requested = (args.platform ?? 'all') === 'all' ? Object.keys(product.platforms) : args.platform.split(',');
 const include = requested.map((platformKey) => {
   const {platform} = platformConfig(config, productKey, platformKey);

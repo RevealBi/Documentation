@@ -62,11 +62,16 @@ export async function loadConfig() {
   return readJson(path.join(TOOL_DIR, 'sbom.config.json'));
 }
 
-export function platformConfig(config, productKey, platformKey) {
+export function productConfig(config, productKey) {
   const product = config.products[productKey];
   if (!product) {
     throw new Error(`Unknown product '${productKey}'. Known: ${Object.keys(config.products).join(', ')}.`);
   }
+  return product;
+}
+
+export function platformConfig(config, productKey, platformKey) {
+  const product = productConfig(config, productKey);
   const platform = product.platforms[platformKey];
   if (!platform) {
     throw new Error(
