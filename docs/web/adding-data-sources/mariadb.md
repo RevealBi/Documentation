@@ -12,6 +12,12 @@ import TabItem from '@theme/TabItem';
 MariaDB is a community-developed, commercially supported open-source relational database that is a drop-in replacement for MySQL. This topic explains how to connect to MariaDB data sources in your Reveal application to visualize and analyze your data.
 
 
+:::info Java
+
+The Java SDK currently doesn't include a MariaDB data source.
+
+:::
+
 ## Server Configuration
 
 ### Installation
