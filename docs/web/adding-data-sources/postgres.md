@@ -141,7 +141,7 @@ public class DataSourceProvider implements IRVDataSourceProvider {
             changeDataSource(userContext, dataSourceItem.getDataSource());
 
             //only change the table if we have selected our custom data source item
-            if (dataSourceItem.getId() == "MyPostgresDataSourceItem") {
+            if ("MyPostgresDataSourceItem".equals(dataSourceItem.getId())) {
                 postgresDataSourceItem.setTable("orders");
             }
         }

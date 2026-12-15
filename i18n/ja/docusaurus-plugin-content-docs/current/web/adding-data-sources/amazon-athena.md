@@ -158,7 +158,7 @@ public class DataSourceProvider implements IRVDataSourceProvider {
 
     public RVDataSourceItem changeDataSourceItem(IRVUserContext userContext, String dashboardId, RVDataSourceItem dataSourceItem) {
         // Required: Update the underlying data source
-        changeDataSource(userContext, athenaItem.getDataSource());
+        changeDataSource(userContext, dataSourceItem.getDataSource());
 
         if (dataSourceItem instanceof RVAthenaDataSourceItem athenaItem) {            
             // Configure specific item properties if needed
@@ -242,7 +242,7 @@ const authenticationProvider = async (userContext:IRVUserContext | null, dataSou
 public class AuthenticationProvider implements IRVAuthenticationProvider {
     @Override
     public IRVDataSourceCredential resolveCredentials(IRVUserContext userContext, RVDashboardDataSource dataSource) {
-        if (dataSource instanceof RVS3DataSource) {
+        if (dataSource instanceof RVAthenaDataSource) {
             return new RVAmazonWebServicesCredentials("key", "secret");
         }
         return null;
@@ -332,8 +332,8 @@ revealView.onDataSourcesRequested = (callback) => {
 </TabItem>
 <TabItem value="java" label="Java">
 
-* [RVAthenaDataSource](https://help.revealbi.io/api/java/latest/com/infragistics/reveal/sdk/api/model/RVAthenaDataSource.html) - Amazon Athena データ ソースを表します
-* [RVAthenaDataSourceItem](https://help.revealbi.io/api/java/latest/com/infragistics/reveal/sdk/api/model/RVAthenaDataSourceItem.html) - Amazon Athena データ ソース項目を表します
+* [RVAthenaDataSource](https://help.revealbi.io/api/java/latest/io/revealbi/core/data/RVAthenaDataSource.html) - Amazon Athena データ ソースを表します
+* [RVAthenaDataSourceItem](https://help.revealbi.io/api/java/latest/io/revealbi/core/data/RVAthenaDataSourceItem.html) - Amazon Athena データ ソース項目を表します
 
 </TabItem>
 </Tabs>

@@ -158,7 +158,7 @@ public class DataSourceProvider implements IRVDataSourceProvider {
 
     public RVDataSourceItem changeDataSourceItem(IRVUserContext userContext, String dashboardId, RVDataSourceItem dataSourceItem) {
         // Required: Update the underlying data source
-        changeDataSource(userContext, athenaItem.getDataSource());
+        changeDataSource(userContext, dataSourceItem.getDataSource());
 
         if (dataSourceItem instanceof RVAthenaDataSourceItem athenaItem) {            
             // Configure specific item properties if needed
@@ -242,7 +242,7 @@ const authenticationProvider = async (userContext:IRVUserContext | null, dataSou
 public class AuthenticationProvider implements IRVAuthenticationProvider {
     @Override
     public IRVDataSourceCredential resolveCredentials(IRVUserContext userContext, RVDashboardDataSource dataSource) {
-        if (dataSource instanceof RVS3DataSource) {
+        if (dataSource instanceof RVAthenaDataSource) {
             return new RVAmazonWebServicesCredentials("key", "secret");
         }
         return null;
@@ -332,8 +332,8 @@ When the application runs, create a new Visualization and you will see the newly
 </TabItem>
 <TabItem value="java" label="Java">
 
-* [RVAthenaDataSource](https://help.revealbi.io/api/java/latest/com/infragistics/reveal/sdk/api/model/RVAthenaDataSource.html) - Represents an Amazon Athena data source
-* [RVAthenaDataSourceItem](https://help.revealbi.io/api/java/latest/com/infragistics/reveal/sdk/api/model/RVAthenaDataSourceItem.html) - Represents an Amazon Athena data source item
+* [RVAthenaDataSource](https://help.revealbi.io/api/java/latest/io/revealbi/core/data/RVAthenaDataSource.html) - Represents an Amazon Athena data source
+* [RVAthenaDataSourceItem](https://help.revealbi.io/api/java/latest/io/revealbi/core/data/RVAthenaDataSourceItem.html) - Represents an Amazon Athena data source item
 
 </TabItem>
 </Tabs>

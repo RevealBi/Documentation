@@ -44,9 +44,7 @@ builder.Services.AddControllers().AddReveal( builder =>
 
   <TabItem value="java" label="Java">
 
-```java
-Coming Soon...
-```
+Java SDK では、データ ソースごとのパッケージのインストールや登録は必要ありません。Java で使用できるデータ ソースはメインの Reveal SDK パッケージに含まれています。このパッケージは、[Server SDK のインストール](install-server-sdk.md) の説明に従ってプロジェクトに追加します。ただし、データ ソース プロバイダーなど、アプリケーションで実装するプロバイダーは、「[サーバーでのデータ ソースの作成](#サーバーでのデータ-ソースの作成)」に示すように `RevealServerBuilder` に登録する必要があります。Java でサポートされているデータ ソースについては、[サポートされているデータ ソース](#サポートされるデータ-ソース) セクションを参照してください。
 
   </TabItem>
 
@@ -128,7 +126,7 @@ revealView.onDataSourcesRequested = (callback) => {
     sqlServerDSI.id = "MySqlServerDataSourceItem";
     sqlServerDSI.title = "My Sql Server Item";
 
-    callback(new RevealDataSources([sqlDataSource], [sqlServerDSI], false));
+    callback(new RevealDataSources([sqlServerDS], [sqlServerDSI], false));
 };
 ```
 
@@ -188,7 +186,7 @@ public class DataSourceProvider implements IRVDataSourceProvider {
             changeDataSource(userContext, dataSourceItem.getDataSource());
 
             //only change the table if we have selected our custom data source item
-            if (dataSourceItem.getId() == "MySqlServerDatasourceItem") {
+            if ("MySqlServerDataSourceItem".equals(dataSourceItem.getId())) {
                 sqlServerDsi.setTable("Orders");
             }            
         }

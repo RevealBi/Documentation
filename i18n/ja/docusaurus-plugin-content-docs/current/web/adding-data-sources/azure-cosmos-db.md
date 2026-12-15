@@ -190,7 +190,7 @@ public class DataSourceProvider implements IRVDataSourceProvider {
             cosmosDataSource.setAccountEndpoint("https://your-account.documents.azure.com:443/");
             cosmosDataSource.setDatabase("Sales");
             cosmosDataSource.setApplicationRegion("East US");
-            cosmosDataSource.setConnectionMode("Gateway");
+            cosmosDataSource.setConnectionMode(RVAzureCosmosDBConnectionMode.GATEWAY);
             cosmosDataSource.setAcceptAnyServerCertificate(false);
         }
 
@@ -320,6 +320,7 @@ revealView.onDataSourcesRequested = (callback) => {
 
     // Create a data source item
     const cosmosDSI = new RVAzureCosmosDBDataSourceItem(cosmosDS);
+    cosmosDSI.id = "azure_cosmos_orders";
     cosmosDSI.title = "My Azure Cosmos DB Datasource Item";
     cosmosDSI.subtitle = "Azure Cosmos DB";
 
