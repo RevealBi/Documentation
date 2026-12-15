@@ -37,7 +37,7 @@ POST /api/reveal/ai/chat
 DELETE /api/reveal/ai/chat/session?sessionId={sessionId}&datasourceId={datasourceId}
 ```
 
-Both query parameters are optional; see [Clearing a session](#clearing-a-session).
+Both query parameters are optional. With a `sessionId`, it deletes one session; without one, it deletes all of an authenticated user's sessions. See [Clearing a session](#clearing-a-session).
 
 ## Request Format
 
