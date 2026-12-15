@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # Adding an In-Memory Data Source
 
 :::danger breaking changes
@@ -6,11 +9,20 @@ Currently, the Reveal SDK is in the process of decoupling the data sources from 
 
 :::
 
-The Reveal SDK allows you to create dashboards using data that has been generated at run-time. This data is usually backed by a business object (POCO class) that is used within the ASP.NET Web API server application. This type of data is referred to as **in-memory data**.
+The Reveal SDK allows you to create dashboards using data that has been generated at run-time. This data is usually backed by a business object, such as a POCO class in ASP.NET, that is used within the server application. This type of data is referred to as **in-memory data**.
+
+:::info Java
+
+In-memory data sources require Java SDK 2.3.0 or later.
+
+:::
 
 There are three primary steps to add an application's in-memory data as a data source item in the Reveal SDK.
 
-**Step 1** - In the ASP.NET Web API server application, create a class that implements `IRVDataProvider`. This class will provide the actual in-memory data to be returned to the Reveal SDK. You'll want to check the `RVInMemoryDataSourceItem.DatasetId` property to know what data to return.
+**Step 1** - In the server application, create a class that implements `IRVDataProvider`. This class will provide the actual in-memory data to be returned to the Reveal SDK. You'll want to check the dataset ID of the `RVInMemoryDataSourceItem` (`DatasetId` in ASP.NET, `getDatasetId()` in Java) to know what data to return.
+
+<Tabs groupId="code" queryString>
+  <TabItem value="aspnet" label="ASP.NET" default>
 
 ```cs
 public class MyInMemoryDataProvider: IRVDataProvider
@@ -31,7 +43,59 @@ public class MyInMemoryDataProvider: IRVDataProvider
 
 The `GetData` method returns a `Task<IRVInMemoryData>`. This means that any in-memory data you want to use must be wrapped by the `RVInMemoryData` object.  Simply create a new instance of the `RVInMemoryData` object and pass your in-memory data as a parameter to the object constructor.
 
-**Step 2** - Update the `AddReveal` method in the `Program.cs` file to add the `IRVDataProvider` you just created to the `RevealSetupBuilder` using the `RevealSetupBuilder.AddDataProvider` method.
+  </TabItem>
+
+  <TabItem value="java" label="Java">
+
+```java
+import io.revealbi.core.IRVUserContext;
+import io.revealbi.core.data.IRVDataProvider;
+import io.revealbi.core.data.IRVInMemoryData;
+import io.revealbi.core.data.RVInMemoryDataSourceItem;
+import io.revealbi.core.data.RVSchemaColumn;
+import io.revealbi.core.data.RVSchemaColumnType;
+
+import java.util.List;
+
+public class MyInMemoryDataProvider implements IRVDataProvider {
+    @Override
+    public IRVInMemoryData getData(IRVUserContext userContext, RVInMemoryDataSourceItem dataSourceItem) {
+        if ("MyDataSetId".equals(dataSourceItem.getDatasetId())) {
+            return new IRVInMemoryData() {
+                @Override
+                public Iterable<RVSchemaColumn> getSchema() {
+                    return List.of(
+                        new RVSchemaColumn("Product", "Product", RVSchemaColumnType.TEXT),
+                        new RVSchemaColumn("Sales", "Sales", RVSchemaColumnType.NUMBER));
+                }
+
+                @Override
+                public Iterable<Iterable<Object>> getData() {
+                    return List.of(
+                        List.of("Laptop", 1200.5),
+                        List.of("Monitor", 340.0));
+                }
+            };
+        }
+        throw new IllegalArgumentException("Invalid datasetId");
+    }
+}
+```
+
+The `getData` method returns an `IRVInMemoryData`, which describes your data with two methods:
+
+- `getSchema` returns one `RVSchemaColumn` for each field, with the field name, the label shown in Reveal and the type, an `RVSchemaColumnType` value such as `TEXT` or `NUMBER`.
+- `getData` returns the rows. Each row lists its values in the same order as the schema columns: numbers (for example `Double` or `Integer`) for `NUMBER` columns and strings for `TEXT` columns.
+
+</TabItem>
+</Tabs>
+
+**Step 2** - Register the `IRVDataProvider` you just created with the server.
+
+<Tabs groupId="code" queryString>
+  <TabItem value="aspnet" label="ASP.NET" default>
+
+Update the `AddReveal` method in the `Program.cs` file to add the `IRVDataProvider` you just created to the `RevealSetupBuilder` using the `RevealSetupBuilder.AddDataProvider` method.
 
 ```cs
 builder.Services.AddControllers().AddReveal( builder =>
@@ -39,6 +103,21 @@ builder.Services.AddControllers().AddReveal( builder =>
     builder.AddDataProvider<MyInMemoryDataProvider>();
 });
 ```
+
+  </TabItem>
+
+  <TabItem value="java" label="Java">
+
+Pass the provider to `RevealServerBuilder.setDataProvider` in the `RevealServerBuilder` you use to create `RevealEngineServlet`, and import `io.revealbi.core.RevealServerBuilder`.
+
+```java
+new RevealServerBuilder()
+    .setDataProvider(new MyInMemoryDataProvider())
+    .build();
+```
+
+  </TabItem>
+</Tabs>
 
 **Step 3** - Create an `RVInMemoryDataSourceItem` in the `RevealView.onDataSourcesRequested` event.
 
@@ -70,6 +149,39 @@ Calling the `RevealSdkSettings.setBaseUrl` is required when the server is runnin
 :::
 
 ## Example: Implement In-Memory Data Source
+
+:::info Java
+
+This example uses an ASP.NET server. In Java, the client code is the same, and the provider from **Step 1** returns the sales data when the client requests the `SalesRecords` dataset ID. Add this branch to the `getData` method of `MyInMemoryDataProvider`, before the `throw` statement, and import `java.time.LocalDateTime`. Register the provider as shown in **Step 2**.
+
+```java
+if ("SalesRecords".equals(dataSourceItem.getDatasetId())) {
+    return new IRVInMemoryData() {
+        @Override
+        public Iterable<RVSchemaColumn> getSchema() {
+            return List.of(
+                new RVSchemaColumn("AmountOfSale", "AmountOfSale", RVSchemaColumnType.NUMBER),
+                new RVSchemaColumn("City", "City", RVSchemaColumnType.TEXT),
+                new RVSchemaColumn("Date", "Date", RVSchemaColumnType.DATE_TIME),
+                new RVSchemaColumn("NumberOfUnits", "NumberOfUnits", RVSchemaColumnType.NUMBER),
+                new RVSchemaColumn("ProductName", "ProductName", RVSchemaColumnType.TEXT),
+                new RVSchemaColumn("SalesPerson", "SalesPerson", RVSchemaColumnType.TEXT),
+                new RVSchemaColumn("UnitPrice", "UnitPrice", RVSchemaColumnType.NUMBER));
+        }
+
+        @Override
+        public Iterable<Iterable<Object>> getData() {
+            return List.of(
+                List.of(1250, "Tokyo", LocalDateTime.of(2019, 3, 14, 0, 0), 5, "Apple", "Ellen Adams", 250.0),
+                List.of(1230, "Seoul", LocalDateTime.of(2018, 11, 2, 0, 0), 3, "Banana", "William Fox", 410.75));
+        }
+    };
+}
+```
+
+`RVInMemoryData<Sale>` creates one column for each public property of `Sale`, so the Java schema declares the same seven columns: `NUMBER` for `AmountOfSale`, `NumberOfUnits` and `UnitPrice`, `TEXT` for `City`, `ProductName` and `SalesPerson`, and `DATE_TIME` for `Date`, with `LocalDateTime` values. Return one row for each sale, with the values in schema order. These columns are the fields you work with when you create a visualization from the **Sales Records** data source.
+
+:::
 
 ### Create the Business Objects
 

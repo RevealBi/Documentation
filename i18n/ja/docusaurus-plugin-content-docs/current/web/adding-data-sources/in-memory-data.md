@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # インメモリ データ ソースの追加
 
 :::danger 重大な変更
@@ -6,11 +9,20 @@
 
 :::
 
-Reveal SDK を使用すると、実行時に生成されたデータを使用してダッシュボードを作成できます。このデータは通常、ASP.NET Web API サーバー アプリケーション内で使用されるビジネス オブジェクト (POCO クラス) によってサポートされます。このタイプのデータは、**インメモリ データ**と呼ばれます。
+Reveal SDK を使用すると、実行時に生成されたデータを使用してダッシュボードを作成できます。このデータは通常、サーバー アプリケーション内で使用されるビジネス オブジェクト (ASP.NET の POCO クラスなど) によってサポートされます。このタイプのデータは、**インメモリ データ**と呼ばれます。
+
+:::info Java
+
+インメモリ データ ソースを使用するには、Java SDK 2.3.0 以降が必要です。
+
+:::
 
 アプリケーションのインメモリ データを Reveal SDK のデータ ソース項目として追加するには、主に 3 つの手順があります。
 
-**手順 1** - ASP.NET Web API サーバー アプリケーションで、`IRVDataProvider` を実装するクラスを作成します。このクラスは、Reveal SDK に返される実際のインメモリ データを提供します。`RVInMemoryDataSourceItem.DatasetId` プロパティをチェックして、返すデータを確認する必要があります。
+**手順 1** - サーバー アプリケーションで、`IRVDataProvider` を実装するクラスを作成します。このクラスは、Reveal SDK に返される実際のインメモリ データを提供します。`RVInMemoryDataSourceItem` のデータセット ID (ASP.NET では `DatasetId`、Java では `getDatasetId()`) をチェックして、返すデータを確認する必要があります。
+
+<Tabs groupId="code" queryString>
+  <TabItem value="aspnet" label="ASP.NET" default>
 
 ```cs
 public class MyInMemoryDataProvider: IRVDataProvider
@@ -31,7 +43,59 @@ public class MyInMemoryDataProvider: IRVDataProvider
 
 `GetData` メソッドは、`Task<IRVInMemoryData>` を返します。つまり、使用するインメモリ データはすべて `RVInMemoryData` オブジェクトでラップする必要があります。インメモリ データをコンストラクター引数に指定して `RVInMemoryData` オブジェクトの新しいインスタンスを作成するだけです。
 
-**手順 2** - `RevealSetupBuilder.AddDataProvider` メソッドを使用して、作成した `IRVDataProvider` を `RevealSetupBuilder` に追加するよう、`Program.cs` ファイル の `AddReveal` メソッドを更新します。
+  </TabItem>
+
+  <TabItem value="java" label="Java">
+
+```java
+import io.revealbi.core.IRVUserContext;
+import io.revealbi.core.data.IRVDataProvider;
+import io.revealbi.core.data.IRVInMemoryData;
+import io.revealbi.core.data.RVInMemoryDataSourceItem;
+import io.revealbi.core.data.RVSchemaColumn;
+import io.revealbi.core.data.RVSchemaColumnType;
+
+import java.util.List;
+
+public class MyInMemoryDataProvider implements IRVDataProvider {
+    @Override
+    public IRVInMemoryData getData(IRVUserContext userContext, RVInMemoryDataSourceItem dataSourceItem) {
+        if ("MyDataSetId".equals(dataSourceItem.getDatasetId())) {
+            return new IRVInMemoryData() {
+                @Override
+                public Iterable<RVSchemaColumn> getSchema() {
+                    return List.of(
+                        new RVSchemaColumn("Product", "Product", RVSchemaColumnType.TEXT),
+                        new RVSchemaColumn("Sales", "Sales", RVSchemaColumnType.NUMBER));
+                }
+
+                @Override
+                public Iterable<Iterable<Object>> getData() {
+                    return List.of(
+                        List.of("Laptop", 1200.5),
+                        List.of("Monitor", 340.0));
+                }
+            };
+        }
+        throw new IllegalArgumentException("Invalid datasetId");
+    }
+}
+```
+
+`getData` メソッドは `IRVInMemoryData` を返します。`IRVInMemoryData` は、次の 2 つのメソッドでデータを表します。
+
+- `getSchema` は、フィールドごとに 1 つの `RVSchemaColumn` を返します。`RVSchemaColumn` には、フィールド名、Reveal に表示されるラベル、および型 (`TEXT` や `NUMBER` などの `RVSchemaColumnType` 値) を指定します。
+- `getData` は行を返します。各行には、スキーマ列と同じ順序で値を指定します。`NUMBER` 列には数値 (`Double` や `Integer` など)、`TEXT` 列には文字列を使用します。
+
+</TabItem>
+</Tabs>
+
+**手順 2** - 作成した `IRVDataProvider` をサーバーに登録します。
+
+<Tabs groupId="code" queryString>
+  <TabItem value="aspnet" label="ASP.NET" default>
+
+`RevealSetupBuilder.AddDataProvider` メソッドを使用して、作成した `IRVDataProvider` を `RevealSetupBuilder` に追加するよう、`Program.cs` ファイル の `AddReveal` メソッドを更新します。
 
 ```cs
 builder.Services.AddControllers().AddReveal( builder =>
@@ -39,6 +103,21 @@ builder.Services.AddControllers().AddReveal( builder =>
     builder.AddDataProvider<MyInMemoryDataProvider>();
 });
 ```
+
+  </TabItem>
+
+  <TabItem value="java" label="Java">
+
+`RevealEngineServlet` の作成に使用する `RevealServerBuilder` で、`RevealServerBuilder.setDataProvider` にプロバイダーを渡し、`io.revealbi.core.RevealServerBuilder` をインポートします。
+
+```java
+new RevealServerBuilder()
+    .setDataProvider(new MyInMemoryDataProvider())
+    .build();
+```
+
+  </TabItem>
+</Tabs>
 
 **手順 3** - `RevealView.onDataSourcesRequested` イベント内で `RVInMemoryDataSourceItem` を作成します。
 
@@ -70,6 +149,39 @@ revealView.onDataSourcesRequested = (callback) => {
 :::
 
 ## 例: インメモリ データ ソースの実装
+
+:::info Java
+
+この例では ASP.NET サーバーを使用しています。Java でもクライアント コードは同じで、クライアントが `SalesRecords` データセット ID を要求したときに、**手順 1** のプロバイダーが売上データを返します。`MyInMemoryDataProvider` の `getData` メソッドで、`throw` ステートメントの前にこの分岐を追加し、`java.time.LocalDateTime` をインポートします。プロバイダーは**手順 2** のように登録します。
+
+```java
+if ("SalesRecords".equals(dataSourceItem.getDatasetId())) {
+    return new IRVInMemoryData() {
+        @Override
+        public Iterable<RVSchemaColumn> getSchema() {
+            return List.of(
+                new RVSchemaColumn("AmountOfSale", "AmountOfSale", RVSchemaColumnType.NUMBER),
+                new RVSchemaColumn("City", "City", RVSchemaColumnType.TEXT),
+                new RVSchemaColumn("Date", "Date", RVSchemaColumnType.DATE_TIME),
+                new RVSchemaColumn("NumberOfUnits", "NumberOfUnits", RVSchemaColumnType.NUMBER),
+                new RVSchemaColumn("ProductName", "ProductName", RVSchemaColumnType.TEXT),
+                new RVSchemaColumn("SalesPerson", "SalesPerson", RVSchemaColumnType.TEXT),
+                new RVSchemaColumn("UnitPrice", "UnitPrice", RVSchemaColumnType.NUMBER));
+        }
+
+        @Override
+        public Iterable<Iterable<Object>> getData() {
+            return List.of(
+                List.of(1250, "Tokyo", LocalDateTime.of(2019, 3, 14, 0, 0), 5, "Apple", "Ellen Adams", 250.0),
+                List.of(1230, "Seoul", LocalDateTime.of(2018, 11, 2, 0, 0), 3, "Banana", "William Fox", 410.75));
+        }
+    };
+}
+```
+
+`RVInMemoryData<Sale>` は `Sale` の public プロパティごとに 1 つの列を作成するため、Java のスキーマでも同じ 7 つの列を宣言します。`AmountOfSale`、`NumberOfUnits`、`UnitPrice` は `NUMBER`、`City`、`ProductName`、`SalesPerson` は `TEXT`、`Date` は `DATE_TIME` で、値には `LocalDateTime` を使用します。売上ごとに 1 行を返し、値はスキーマの順序で並べます。これらの列は、**Sales Records** データ ソースから表示形式を作成するときに使用するフィールドになります。
+
+:::
 
 ### ビジネス オブジェクトの作成
 
