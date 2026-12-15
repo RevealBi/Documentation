@@ -29,7 +29,7 @@ revealView.onDataSourcesRequested = (callback) => {
 
 ```js
 revealView.onDataSourcesRequested = (callback) => {
-    var mongoDataSource = new RVMongoDataSource();
+    var mongoDataSource = new RVMongoDBDataSource();
     mongoDataSource.title = "My MongoDB";
 
     callback(new RevealDataSources([mongoDataSource], [], false));
@@ -54,6 +54,12 @@ revealView.onDataSourcesRequested = (callback) => {
     callback(new RevealDataSources([mongoDataSource], [mongoDsi], false));
 };
 ```
+
+:::info Java
+
+「[サーバー側](#サーバー側)」に示す Java データ ソース プロバイダーを使用する場合は、項目の `id` を、Java プロバイダーが確認する ID である `MyMongoDBDataSourceItem` に設定します。「[サーバー側](#サーバー側)」の**手順 1** のクライアント コードでは、すでにこの ID を使用しています。
+
+:::
 
 アプリケーションが実行されたら、新しい可視化を作成すると、新しく作成された MongoDB データ ソースが [データ ソースの選択] ダイアログに表示されます。
 
@@ -174,6 +180,84 @@ const dataSourceProvider = async (userContext: IRVUserContext | null, dataSource
 
   </TabItem>
 
+  <TabItem value="java" label="Java">
+
+Java アプリケーションの場合、MongoDB データ ソースは Java SDK 2.0.0 以降のメインの Reveal SDK パッケージに含まれています。追加のインストールは必要ありません。
+
+```java
+public class DataSourceProvider implements IRVDataSourceProvider {
+
+    @Override
+    public RVDataSourceItem changeDataSourceItem(IRVUserContext userContext, String dashboardId, RVDataSourceItem dataSourceItem) {
+        if (dataSourceItem instanceof RVMongoDBDataSourceItem mongoDsi) {
+
+            //required: update underlying data source
+            changeDataSource(userContext, mongoDsi.getDataSource());
+
+            //only change the collection if we have selected our data source item
+            if ("MyMongoDBDataSourceItem".equals(mongoDsi.getId())) {
+                mongoDsi.setCollection("orders");
+            }
+        }
+        return dataSourceItem;
+    }
+
+    @Override
+    public RVDashboardDataSource changeDataSource(IRVUserContext userContext, RVDashboardDataSource dataSource) {
+        if (dataSource instanceof RVMongoDBDataSource mongoDataSource) {
+            mongoDataSource.setConnectionString("mongodb+srv://cluster0.ta2xrrt.mongodb.net/");
+            mongoDataSource.setDatabase("test");
+        }
+        return dataSource;
+    }
+}
+```
+
+  </TabItem>
+
+</Tabs>
+
+**手順 3** - MongoDB デプロイで認証が必要な場合は、次のいずれかの方法で資格情報を指定します。
+
+- [MongoDB 接続文字列の形式](https://www.mongodb.com/docs/manual/reference/connection-string/)を使用して、接続文字列に含めます。
+- 認証プロバイダーから `RVUsernamePasswordDataSourceCredential` を返します。ユーザー名、パスワード、および 3 番目の引数として認証データベース (MongoDB ユーザーが定義されているデータベース、たとえば `admin`) を渡します。
+
+接続文字列にすでに資格情報が含まれている場合、認証プロバイダーから返された資格情報は使用されません。資格情報をソース コードにハードコードせず、安全な構成ストアから読み取ってください。詳細については、「[認証](../authentication.md#ユーザー名パスワード認証)」トピックを参照してください。
+
+<Tabs groupId="code" queryString>
+  <TabItem value="java" label="Java">
+
+```java
+public class AuthenticationProvider implements IRVAuthenticationProvider {
+
+    @Override
+    public IRVDataSourceCredential resolveCredentials(IRVUserContext userContext, RVDashboardDataSource dataSource) {
+        if (dataSource instanceof RVMongoDBDataSource) {
+            //user name, password and authentication database
+            return new RVUsernamePasswordDataSourceCredential("your_username", "your_password", "admin");
+        }
+        return null;
+    }
+}
+```
+
+  </TabItem>
+</Tabs>
+
+
+**手順 4** - Java では、データ ソース プロバイダーと認証プロバイダーを `RevealServerBuilder` に登録します。Reveal サーバーは、登録されたプロバイダーのみを呼び出します。「[Server SDK のインストール](../install-server-sdk.md)」に示すように、`RevealServerBuilder` で構築したサーバーを `RevealEngineServlet` に渡します。
+
+<Tabs groupId="code" queryString>
+  <TabItem value="java" label="Java">
+
+```java
+new RevealServerBuilder()
+    .setDataSourceProvider(new DataSourceProvider())
+    .setAuthenticationProvider(new AuthenticationProvider())
+    .build();
+```
+
+  </TabItem>
 </Tabs>
 
 :::info コードの取得
@@ -181,3 +265,14 @@ const dataSourceProvider = async (userContext: IRVUserContext | null, dataSource
 このサンプルのソース コードは [GitHub](https://github.com/RevealBi/sdk-samples-javascript/tree/main/DataSources/MongoDB) にあります。
 
 :::
+
+## API リファレンス
+
+<Tabs groupId="code" queryString>
+<TabItem value="java" label="Java">
+
+* [RVMongoDBDataSource](https://help.revealbi.io/api/java/latest/io/revealbi/core/data/RVMongoDBDataSource.html) - MongoDB データ ソースを表します
+* [RVMongoDBDataSourceItem](https://help.revealbi.io/api/java/latest/io/revealbi/core/data/RVMongoDBDataSourceItem.html) - MongoDB データ ソース項目を表します
+
+</TabItem>
+</Tabs>

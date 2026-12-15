@@ -29,7 +29,7 @@ revealView.onDataSourcesRequested = (callback) => {
 
 ```js
 revealView.onDataSourcesRequested = (callback) => {
-    var mongoDataSource = new RVMongoDataSource();
+    var mongoDataSource = new RVMongoDBDataSource();
     mongoDataSource.title = "My MongoDB";
 
     callback(new RevealDataSources([mongoDataSource], [], false));
@@ -54,6 +54,12 @@ revealView.onDataSourcesRequested = (callback) => {
     callback(new RevealDataSources([mongoDataSource], [mongoDsi], false));
 };
 ```
+
+:::info Java
+
+If you use the Java data source provider shown in [On the Server](#on-the-server), set the item's `id` to `MyMongoDBDataSourceItem`, the ID that the Java provider checks. The client code in **Step 1** of [On the Server](#on-the-server) already uses this ID.
+
+:::
 
 When the application runs, create a new Visualization and you will see the newly created MongoDB data source item listed in the "Select a Data Source" dialog.
 
@@ -174,6 +180,84 @@ const dataSourceProvider = async (userContext: IRVUserContext | null, dataSource
 
   </TabItem>
 
+  <TabItem value="java" label="Java">
+
+For Java applications, the MongoDB data source is included in the main Reveal SDK package starting with Java SDK 2.0.0. No additional installation is required.
+
+```java
+public class DataSourceProvider implements IRVDataSourceProvider {
+
+    @Override
+    public RVDataSourceItem changeDataSourceItem(IRVUserContext userContext, String dashboardId, RVDataSourceItem dataSourceItem) {
+        if (dataSourceItem instanceof RVMongoDBDataSourceItem mongoDsi) {
+
+            //required: update underlying data source
+            changeDataSource(userContext, mongoDsi.getDataSource());
+
+            //only change the collection if we have selected our data source item
+            if ("MyMongoDBDataSourceItem".equals(mongoDsi.getId())) {
+                mongoDsi.setCollection("orders");
+            }
+        }
+        return dataSourceItem;
+    }
+
+    @Override
+    public RVDashboardDataSource changeDataSource(IRVUserContext userContext, RVDashboardDataSource dataSource) {
+        if (dataSource instanceof RVMongoDBDataSource mongoDataSource) {
+            mongoDataSource.setConnectionString("mongodb+srv://cluster0.ta2xrrt.mongodb.net/");
+            mongoDataSource.setDatabase("test");
+        }
+        return dataSource;
+    }
+}
+```
+
+  </TabItem>
+
+</Tabs>
+
+**Step 3** - If your MongoDB deployment requires authentication, provide the credentials in one of these ways:
+
+- Include them in the connection string, using the [MongoDB connection string format](https://www.mongodb.com/docs/manual/reference/connection-string/).
+- Return an `RVUsernamePasswordDataSourceCredential` from an authentication provider. Pass the user name, the password and, as the third argument, the authentication database: the database in which the MongoDB user is defined, for example `admin`.
+
+If the connection string already contains credentials, the credentials returned by the authentication provider are not used. Don't hard-code credentials in your source code: read them from a secure configuration store. For more information, see the [Authentication](../authentication.md#usernamepassword-authentication) topic.
+
+<Tabs groupId="code" queryString>
+  <TabItem value="java" label="Java">
+
+```java
+public class AuthenticationProvider implements IRVAuthenticationProvider {
+
+    @Override
+    public IRVDataSourceCredential resolveCredentials(IRVUserContext userContext, RVDashboardDataSource dataSource) {
+        if (dataSource instanceof RVMongoDBDataSource) {
+            //user name, password and authentication database
+            return new RVUsernamePasswordDataSourceCredential("your_username", "your_password", "admin");
+        }
+        return null;
+    }
+}
+```
+
+  </TabItem>
+</Tabs>
+
+
+**Step 4** - In Java, register the data source provider and the authentication provider with `RevealServerBuilder`. The Reveal server calls them only after they are registered. Pass the server that `RevealServerBuilder` builds to `RevealEngineServlet`, as shown in [Installing the Server SDK](../install-server-sdk.md).
+
+<Tabs groupId="code" queryString>
+  <TabItem value="java" label="Java">
+
+```java
+new RevealServerBuilder()
+    .setDataSourceProvider(new DataSourceProvider())
+    .setAuthenticationProvider(new AuthenticationProvider())
+    .build();
+```
+
+  </TabItem>
 </Tabs>
 
 :::info Get the Code
@@ -181,3 +265,14 @@ const dataSourceProvider = async (userContext: IRVUserContext | null, dataSource
 The source code to this sample can be found on [GitHub](https://github.com/RevealBi/sdk-samples-javascript/tree/main/DataSources/MongoDB)
 
 :::
+
+## API Reference
+
+<Tabs groupId="code" queryString>
+<TabItem value="java" label="Java">
+
+* [RVMongoDBDataSource](https://help.revealbi.io/api/java/latest/io/revealbi/core/data/RVMongoDBDataSource.html) - Represents a MongoDB data source
+* [RVMongoDBDataSourceItem](https://help.revealbi.io/api/java/latest/io/revealbi/core/data/RVMongoDBDataSourceItem.html) - Represents a MongoDB data source item
+
+</TabItem>
+</Tabs>

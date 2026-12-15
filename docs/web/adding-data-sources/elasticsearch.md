@@ -39,11 +39,21 @@ builder.Services.AddControllers().AddReveal( builder =>
 For Node.js applications, the Elasticsearch data source is already included in the main Reveal SDK package. No additional installation is required beyond the standard Reveal SDK setup.
 
   </TabItem>
+  <TabItem value="java" label="Java">
+
+For Java applications, the Elasticsearch data source is included in the main Reveal SDK package starting with Java SDK 2.0.0. No additional installation is required beyond the standard Reveal SDK setup.
+
+  </TabItem>
 </Tabs>
 
 ### Connection Configuration
 
 All connection properties for Elasticsearch are configured on the server side through a data source provider implementation.
+
+The following examples configure two alternative data source items. The provider identifies each one by the ID that the client assigns to it (see [Creating Data Source Items](#creating-data-source-items)):
+
+- `elasticsearchDataSourceItemId` reads the documents of an index.
+- `elasticsearchDataSourceItemCustomQueryId` runs a custom Elasticsearch SQL query instead of reading an index.
 
 <Tabs groupId="code" queryString>
   <TabItem value="aspnet" label="ASP.NET" default>
@@ -185,10 +195,58 @@ const dataSourceProvider = async (userContext: IRVUserContext | null, dataSource
 ```
 
   </TabItem>
+  <TabItem value="java" label="Java">
+
+```java
+// Create a data source provider
+public class DataSourceProvider implements IRVDataSourceProvider {
+
+    @Override
+    public RVDataSourceItem changeDataSourceItem(IRVUserContext userContext, String dashboardId, RVDataSourceItem dataSourceItem) {
+        // Required: Update the underlying data source
+        changeDataSource(userContext, dataSourceItem.getDataSource());
+
+        if (dataSourceItem instanceof RVElasticsearchDataSourceItem elasticsearchDataSourceItem) {
+            // Configure using a specific index
+            if ("elasticsearchDataSourceItemId".equals(dataSourceItem.getId())) {
+                elasticsearchDataSourceItem.setIndex("kibana_sample_data_ecommerce");
+            }
+
+            // Or configure using a custom SQL query
+            if ("elasticsearchDataSourceItemCustomQueryId".equals(dataSourceItem.getId())) {
+                elasticsearchDataSourceItem.setCustomQuery("SELECT * FROM \"kibana_sample_data_ecommerce\" WHERE \"customer_first_name\" = 'Eddie'");
+            }
+
+            // Configure field multi-value handling
+            elasticsearchDataSourceItem.setFieldMultiValueLeniency(true);
+        }
+
+        return dataSourceItem;
+    }
+
+    @Override
+    public RVDashboardDataSource changeDataSource(IRVUserContext userContext, RVDashboardDataSource dataSource) {
+        if (dataSource instanceof RVElasticsearchDataSource elasticsearchDataSource) {
+            // Configure connection properties
+            elasticsearchDataSource.setNodes(List.of("http://localhost:9200"));
+
+            // Optional: Configure SSL/TLS certificate fingerprint
+            elasticsearchDataSource.setCertificateFingerprint("your_certificate_fingerprint");
+
+            // Optional: Configure field multi-value handling at data source level
+            elasticsearchDataSource.setFieldMultiValueLeniency(true);
+        }
+
+        return dataSource;
+    }
+}
+```
+
+  </TabItem>
 </Tabs>
 
 :::danger Important
-Any changes made to the data source in the `ChangeDataSourceAsync` method are not carried over into the `ChangeDataSourceItemAsync` method. You **must** update the data source properties in both methods. We recommend calling the `ChangeDataSourceAsync` method within the `ChangeDataSourceItemAsync` method passing the data source item's underlying data source as the parameter as shown in the examples above.
+Any changes made to the data source in the data source method (`ChangeDataSourceAsync` in ASP.NET, `dataSourceProvider` in Node.js, `changeDataSource` in Java) are not carried over into the data source item method (`ChangeDataSourceItemAsync` in ASP.NET, `dataSourceItemProvider` in Node.js, `changeDataSourceItem` in Java). You **must** update the data source properties in both methods. We recommend calling the data source method within the data source item method, passing the data source item's underlying data source as the parameter, as shown in the examples above.
 :::
 
 ### Authentication
@@ -240,6 +298,38 @@ const authenticationProvider = async (userContext:IRVUserContext | null, dataSou
 ```
 
   </TabItem>
+  <TabItem value="java" label="Java">
+
+```java
+public class AuthenticationProvider implements IRVAuthenticationProvider {
+    @Override
+    public IRVDataSourceCredential resolveCredentials(IRVUserContext userContext, RVDashboardDataSource dataSource) {
+        if (dataSource instanceof RVElasticsearchDataSource) {
+            return new RVUsernamePasswordDataSourceCredential("elastic", "your_password");
+        }
+        return null;
+    }
+}
+```
+
+  </TabItem>
+</Tabs>
+
+### Registering the Providers
+
+In Java, register the data source provider and the authentication provider with `RevealServerBuilder`. The Reveal server calls them only after they are registered. Pass the server that `RevealServerBuilder` builds to `RevealEngineServlet`, as shown in [Installing the Server SDK](../install-server-sdk.md).
+
+<Tabs groupId="code" queryString>
+  <TabItem value="java" label="Java">
+
+```java
+new RevealServerBuilder()
+    .setDataSourceProvider(new DataSourceProvider())
+    .setAuthenticationProvider(new AuthenticationProvider())
+    .build();
+```
+
+  </TabItem>
 </Tabs>
 
 ## Client-Side Implementation
@@ -276,6 +366,8 @@ When the application runs, create a new Visualization and you will see the newly
 
 Data source items represent specific datasets within your Elasticsearch data source that users can select for visualization. On the client side, you only need to specify ID, title, and subtitle.
 
+The `id` of each data source item must match the ID that the server-side data source provider checks. The following example creates one item for each alternative shown in [Connection Configuration](#connection-configuration): `elasticsearchDataSourceItemId` reads the `kibana_sample_data_ecommerce` index, and `elasticsearchDataSourceItemCustomQueryId` runs the custom SQL query. Create only the items your application needs.
+
 ```js
 revealView.onDataSourcesRequested = (callback) => {
     // Create the data source
@@ -283,17 +375,23 @@ revealView.onDataSourcesRequested = (callback) => {
     elasticsearchDS.title = "My Elasticsearch Data Source";
     elasticsearchDS.subtitle = "Elasticsearch";
     
-    // Create a data source item
+    // Create a data source item that reads an index
     const elasticsearchDSI = new RVElasticsearchDataSourceItem(elasticsearchDS);
-    elasticsearchDSI.id = "my-data-source-item";
+    elasticsearchDSI.id = "elasticsearchDataSourceItemId";
     elasticsearchDSI.title = "My Elasticsearch Data Source Item";
     elasticsearchDSI.subtitle = "Elasticsearch";
 
-    callback(new RevealDataSources([elasticsearchDS], [elasticsearchDSI], false));
+    // Create a data source item that runs a custom SQL query
+    const customQueryDSI = new RVElasticsearchDataSourceItem(elasticsearchDS);
+    customQueryDSI.id = "elasticsearchDataSourceItemCustomQueryId";
+    customQueryDSI.title = "My Elasticsearch Custom Query";
+    customQueryDSI.subtitle = "Elasticsearch";
+
+    callback(new RevealDataSources([elasticsearchDS], [elasticsearchDSI, customQueryDSI], false));
 };
 ```
 
-When the application runs, create a new Visualization and you will see the newly created Elasticsearch data source item listed in the "Select a Data Source" dialog.
+When the application runs, create a new Visualization and you will see the newly created Elasticsearch data source items listed in the "Select a Data Source" dialog.
 
 ## Additional Resources
 
@@ -313,6 +411,12 @@ When the application runs, create a new Visualization and you will see the newly
 
 * [RVElasticsearchDataSource](https://help.revealbi.io/api/javascript/latest/classes/rvelasticsearchdatasource.html) - Represents an Elasticsearch data source
 * [RVElasticsearchDataSourceItem](https://help.revealbi.io/api/javascript/latest/classes/rvelasticsearchdatasourceitem.html) - Represents an Elasticsearch data source item
+
+</TabItem>
+<TabItem value="java" label="Java">
+
+* [RVElasticsearchDataSource](https://help.revealbi.io/api/java/latest/io/revealbi/core/data/RVElasticsearchDataSource.html) - Represents an Elasticsearch data source
+* [RVElasticsearchDataSourceItem](https://help.revealbi.io/api/java/latest/io/revealbi/core/data/RVElasticsearchDataSourceItem.html) - Represents an Elasticsearch data source item
 
 </TabItem>
 </Tabs>
