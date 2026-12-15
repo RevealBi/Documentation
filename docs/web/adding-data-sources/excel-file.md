@@ -57,11 +57,17 @@ builder.Services.AddControllers().AddReveal( builder =>
 
   <TabItem value="java" label="Java">
 
+In Java, call `setLocalFilesStoragePath` in `RevealServerBuilder.addSettings`. The example passes the absolute path of the `data` folder from **Step 1**, resolved against the application's working directory.
+
 ```java
-RevealEngineInitializer.initialize(new InitializeParameterBuilder()
-.setLocalFilesStoragePath("data")
-.build());
+new RevealServerBuilder()
+    .addSettings(settings -> {
+        settings.setLocalFilesStoragePath(Paths.get("data").toAbsolutePath().toString());
+    })
+    .build();
 ```
+
+Add this setting to the `RevealServerBuilder` you use to create `RevealEngineServlet`, and import `io.revealbi.core.RevealServerBuilder` and `java.nio.file.Paths`. Reading local Excel files doesn't require a data source provider.
 
   </TabItem>
 

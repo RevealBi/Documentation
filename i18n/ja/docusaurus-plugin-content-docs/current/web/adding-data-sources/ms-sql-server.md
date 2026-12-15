@@ -55,6 +55,12 @@ revealView.onDataSourcesRequested = (callback) => {
 };
 ```
 
+:::info Java
+
+「[サーバー側](#サーバー側)」に示す Java データ ソース プロバイダーを使用する場合は、項目の `id` を、Java プロバイダーが確認する ID である `MySqlServerDataSourceItem` に設定します。「[サーバー側](#サーバー側)」の**手順 1** のクライアント コードでは、すでにこの ID を使用しています。
+
+:::
+
 アプリケーションを開始し、新しい表示形式を作成すると、[データ ソースの選択] ダイアログに新しく作成された MS SQL Server データ ソース項目が表示されます。
 
 ![](images/ms-sql-server-data-source-item.jpg)
@@ -75,7 +81,7 @@ revealView.onDataSourcesRequested = (callback) => {
     sqlServerDSI.id = "MySqlServerDataSourceItem";
     sqlServerDSI.title = "My Sql Server Item";
 
-    callback(new RevealDataSources([sqlDataSource], [sqlServerDSI], false));
+    callback(new RevealDataSources([sqlServerDS], [sqlServerDSI], false));
 };
 ```
 
@@ -131,7 +137,7 @@ public class DataSourceProvider implements IRVDataSourceProvider {
             changeDataSource(userContext, dataSourceItem.getDataSource());
 
             //only change the table if we have selected our custom data source item
-            if (dataSourceItem.getId() == "MySqlServerDatasourceItem") {
+            if ("MySqlServerDataSourceItem".equals(dataSourceItem.getId())) {
                 sqlServerDsi.setTable("Orders");
             }            
         }

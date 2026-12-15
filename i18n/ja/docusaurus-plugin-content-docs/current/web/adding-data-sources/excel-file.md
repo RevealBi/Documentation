@@ -57,11 +57,17 @@ builder.Services.AddControllers().AddReveal( builder =>
 
   <TabItem value="java" label="Java">
 
+Java では、`RevealServerBuilder.addSettings` 内で `setLocalFilesStoragePath` を呼び出します。この例では、**手順 1** の `data` フォルダーを、アプリケーションの作業ディレクトリを基準とした絶対パスで指定しています。
+
 ```java
-RevealEngineInitializer.initialize(new InitializeParameterBuilder()
-.setLocalFilesStoragePath("data")
-.build());
+new RevealServerBuilder()
+    .addSettings(settings -> {
+        settings.setLocalFilesStoragePath(Paths.get("data").toAbsolutePath().toString());
+    })
+    .build();
 ```
+
+この設定は `RevealEngineServlet` の作成に使用する `RevealServerBuilder` に追加し、`io.revealbi.core.RevealServerBuilder` と `java.nio.file.Paths` をインポートします。ローカルの Excel ファイルを読み込むために、データ ソース プロバイダーは必要ありません。
 
   </TabItem>
 
