@@ -160,13 +160,13 @@ The full results for every model tested are below. Find your current model to se
 | Model | Provider | Dashboard generation (of 43) | Data insights (of 10) |
 |-------|----------|:----------------------------:|:---------------------:|
 | GPT-6.3 Astra | OpenAI | 40 | 10 |
-| GPT-6.2 Sol | OpenAI | 40 | 5 |
+| GPT-6.2 Sol | OpenAI | 40 | 5 *(provisional)* |
 | GPT-6.1 Sol | OpenAI | 41 | 8 |
 | GPT-6.1 Terra | OpenAI | 39 | 7 |
 | GPT-6 Luna | OpenAI | 42 | 9 |
 | **GPT-5.6 Luna** *(recommended)* | OpenAI | 40 | 9 |
 | GPT-4.1 | OpenAI | 28 | 8 |
-| Claude Fable 5.2 | Anthropic | 42 | 7 |
+| Claude Fable 5.2 | Anthropic | 42 | 7 *(provisional)* |
 | Claude Opus 5.5 | Anthropic | 41 | 9 |
 | Claude Sonnet 5.5 | Anthropic | 41 | 10 |
 | **Claude Haiku 5.5** *(recommended)* | Anthropic | 42 | 10 |
@@ -175,6 +175,8 @@ The full results for every model tested are below. Find your current model to se
 | Gemini 4 Argon | Google | 42 | 9 |
 | Gemini 4 Carbon | Google | 41 | 9 |
 | Mercury 3 | Inception Labs | 37 | 10 |
+
+Scores marked *provisional* are still being verified and may change.
 
 Speed varies widely, and the slowest models aren't the most reliable. GPT-4.1 and Mercury 3 are the fastest, but less accurate. Most of the models above build a typical dashboard in 15 to 45 seconds. The Gemini 4 models are slower: Gemini 4 Hydrogen and Gemini 4 Argon take about 45 seconds, and Gemini 4 Neon and Gemini 4 Carbon often take two minutes or more and were the least responsive in our runs. Newer and preview model versions were sometimes captured under early-access conditions, and their scores may not reflect current generally-available behavior.
 
