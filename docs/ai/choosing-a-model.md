@@ -139,21 +139,23 @@ Map<String, Object> aiSettings = Map.of(
 </Tabs>
 
 :::note Local models and dashboard generation
-Local models are a good fit for data insights and for straightforward dashboard generation. For complex, multi-widget dashboards, the strongest cloud models are still meaningfully more reliable — validate against your own prompts before committing to a fully local setup. Avoid "thinking"/reasoning local models: they struggle to stay within the required JSON schema and are slow on modest hardware.
+Local models are a good fit for data insights and for straightforward dashboard generation. For complex dashboards with several visualizations, the strongest cloud models are still meaningfully more reliable — validate against your own prompts before committing to a fully local setup. Avoid "thinking"/reasoning local models: they struggle to stay within the required JSON schema and are slow on modest hardware.
 :::
 
 ## Benchmark summary
 
 The recommendations above come from Reveal's ongoing benchmarking. Each model runs two sets of tasks, graded by an independent LLM judge:
 
-- **Dashboard generation:** 43 requests over several sample databases, including a multidimensional (OLAP) cube. They range from single charts to multi-widget dashboards with calculated fields, filters, and changes to an existing dashboard, and some ask the model to pick the right datasource on its own.
+- **Dashboard generation:** 43 requests over several sample databases, including a multidimensional (OLAP) cube. They range from single charts to dashboards with several visualizations, calculated fields, filters, and changes to an existing dashboard, and some ask the model to pick the right datasource on its own.
 - **Data insights:** 10 analytical questions about the data behind a chart.
 
 The score is how many tasks the model handled **reliably**: a correct result on the majority of attempts. The tables also show:
 
-- **Typical dashboard time:** the median time to build a dashboard, all steps included.
-- **Tokens per correct answer:** every token the model used across the benchmark (input and output, failed attempts included), divided by the number of correct answers. Lower is cheaper. Prices per token differ by provider and model, and tokenizers count the same text differently, so compare it within a provider, or multiply it by your own prices.
-- **Answers with dropped parts:** how often Reveal had to leave out part of the model's answer, such as a field, filter, or widget it couldn't use, to build a valid dashboard. Lower is better. Small automatic fixes, like completing a field name, aren't counted.
+- **Typical dashboard time** and **typical data insights time:** the median time to build a dashboard (all steps included) or to answer a data insights question.
+- **Dashboards with dropped parts:** how often Reveal had to leave out part of the model's answer, such as a field, filter, or visualization it couldn't use, to build a valid dashboard. Lower is better. Small automatic fixes, like completing a field name, aren't counted.
+- **Tokens per correct dashboard** and **tokens per correct insights answer:** every token the model used on that workload (input and output, failed attempts included), divided by the number of correct answers. Lower is cheaper. Prices per token differ by provider and model, and tokenizers count the same text differently, so compare these within a provider, or multiply them by your own prices.
+
+Separately, when several datasources were available, every model tested ranked the right one among its top three candidates in at least 10 of 11 cases.
 
 These results replace the ones previously published on this page. Reveal's dashboard generation now builds a dashboard in several focused steps, and the tasks are larger and harder than before, so older scores aren't comparable with these.
 
@@ -161,24 +163,24 @@ The full results for every model tested are below. Find your current model to se
 
 ### Cloud models
 
-| Model | Provider | Dashboard generation (of 43) | Data insights (of 10) | Typical dashboard time | Tokens per correct answer | Answers with dropped parts |
-|-------|----------|:----:|:----:|:----:|:----:|:----:|
-| GPT-6.3 Astra | OpenAI | 40 | 10 | 22 s | 22K | 1% |
-| GPT-6.2 Sol | OpenAI | 40 | 5 *(provisional)* | 23 s | 23K | 4% |
-| GPT-6.1 Sol | OpenAI | 41 | 8 | 24 s | 21K | 3% |
-| GPT-6.1 Terra | OpenAI | 39 | 7 | 26 s | 24K | 6% |
-| GPT-6 Luna | OpenAI | 42 | 9 | 29 s | 24K | 4% |
-| **GPT-5.6 Luna** *(recommended)* | OpenAI | 40 | 9 | 22 s | 24K | 2% |
-| GPT-4.1 | OpenAI | 28 | 8 | 12 s | 33K | 18% |
-| Claude Fable 5.2 | Anthropic | 42 | 7 *(provisional)* | 42 s | 37K | 1% |
-| Claude Opus 5.5 | Anthropic | 41 | 9 | 30 s | 35K | 2% |
-| Claude Sonnet 5.5 | Anthropic | 41 | 10 | 20 s | 33K | 3% |
-| **Claude Haiku 5.5** *(recommended)* | Anthropic | 42 | 10 | 22 s | 36K | 1% |
-| **Gemini 4 Hydrogen** *(recommended)* | Google | 43 | 9 | 43 s | 21K | 2% |
-| Gemini 4 Neon | Google | 42 | 9 | 113 s | 23K | 1% |
-| Gemini 4 Argon | Google | 42 | 9 | 46 s | 23K | 2% |
-| Gemini 4 Carbon | Google | 41 | 9 | 156 s | 23K | 0% |
-| Mercury 3 | Inception Labs | 37 | 10 | 13 s | 32K | 6% |
+| Model | Provider | Dashboard generation (of 43) | Typical dashboard time | Dashboards with dropped parts | Tokens per correct dashboard | Data insights (of 10) | Typical data insights time | Tokens per correct insights answer |
+|-------|----------|:----:|:----:|:----:|:----:|:----:|:----:|:----:|
+| GPT-6.3 Astra | OpenAI | 40 | 22 s | 1% | 26K | 10 | 23 s | 5K |
+| GPT-6.2 Sol | OpenAI | 40 | 23 s | 4% | 26K | 5 *(provisional)* | 10 s | 5K |
+| GPT-6.1 Sol | OpenAI | 41 | 24 s | 3% | 25K | 8 | 27 s | 5K |
+| GPT-6.1 Terra | OpenAI | 39 | 26 s | 6% | 27K | 7 | 28 s | 7K |
+| GPT-6 Luna | OpenAI | 42 | 29 s | 4% | 28K | 9 | 23 s | 9K |
+| **GPT-5.6 Luna** *(recommended)* | OpenAI | 40 | 22 s | 2% | 28K | 9 | 16 s | 7K |
+| GPT-4.1 | OpenAI | 28 | 12 s | 18% | 40K | 8 | 6 s | 7K |
+| Claude Fable 5.2 | Anthropic | 42 | 42 s | 1% | 42K | 7 *(provisional)* | 40 s | 13K |
+| Claude Opus 5.5 | Anthropic | 41 | 30 s | 2% | 40K | 9 | 27 s | 10K |
+| Claude Sonnet 5.5 | Anthropic | 41 | 20 s | 3% | 39K | 10 | 24 s | 9K |
+| **Claude Haiku 5.5** *(recommended)* | Anthropic | 42 | 22 s | 1% | 42K | 10 | 22 s | 12K |
+| **Gemini 4 Hydrogen** *(recommended)* | Google | 43 | 43 s | 2% | 25K | 9 | 54 s | 7K |
+| Gemini 4 Neon | Google | 42 | 113 s | 1% | 27K | 9 | 105 s | 7K |
+| Gemini 4 Argon | Google | 42 | 46 s | 2% | 27K | 9 | 81 s | 6K |
+| Gemini 4 Carbon | Google | 41 | 156 s | 0% | 26K | 9 | 86 s | 6K |
+| Mercury 3 | Inception Labs | 37 | 13 s | 6% | 38K | 10 | 11 s | 11K |
 
 Scores marked *provisional* are still being verified and may change. Newer and preview model versions were sometimes captured under early-access conditions, and their scores may not reflect current generally-available behavior.
 
@@ -186,18 +188,18 @@ Scores marked *provisional* are still being verified and may change. Newer and p
 
 The top scores are close, so speed and cost can matter as much as a task or two:
 
-- **Close scores can hide large cost differences.** Claude Haiku 5.5 gets three more tasks right than GPT-5.6 Luna at the same speed, but uses about 50% more tokens per correct answer. Gemini 4 Hydrogen, GPT-6.1 Sol, and GPT-6.3 Astra use the fewest tokens per correct answer, within a few tasks of the top score. Anthropic's token counts run higher partly because its tokenizer counts more tokens for the same text.
-- **The slowest models aren't the most reliable.** Gemini 4 Neon and Gemini 4 Carbon score well, but often take two minutes or more per dashboard, which users notice in an interactive chat.
-- **The fastest models drop more.** GPT-4.1 and Mercury 3 answer quickly, but Reveal had to leave out part of their answer far more often, which shows up as dashboards missing a requested field or filter.
+- **Close scores can hide large cost differences.** Claude Haiku 5.5 gets three more tasks right than GPT-5.6 Luna at the same speed, but uses about 50% more tokens per correct dashboard and per correct insights answer. Gemini 4 Hydrogen and GPT-6.1 Sol use the fewest tokens per correct dashboard, and GPT-6.3 Astra the fewest per correct insights answer, all within a few tasks of the top score. Anthropic's token counts run higher partly because its tokenizer counts more tokens for the same text.
+- **The slowest models aren't the most reliable.** Gemini 4 Neon and Gemini 4 Carbon score well, but often take two minutes or more per dashboard and well over a minute per data insights answer, which users notice in an interactive chat.
+- **The fastest models drop more.** GPT-4.1 and Mercury 3 answer quickly, but Reveal had to leave out part of their dashboards far more often, which shows up as a requested field or filter missing.
 
 ### Open-weight models
 
 These models can be self-hosted or accessed through a hosted-inference provider, using the [custom endpoint](providers-custom-endpoints.md) configuration.
 
-| Model | Dashboard generation (of 43) | Data insights (of 10) | Typical dashboard time | Tokens per correct answer | Answers with dropped parts | Notes |
-|-------|:----:|:----:|:----:|:----:|:----:|-------|
-| **Qwen 4 35B-A3B** *(recommended)* | 26 | 7 | 85 s | 37K | 9% | Self-hosted, 8-bit quantization, thinking turned off |
-| Qwen 3.8 27B | 27 | 4 | 9 s | 42K | 17% | Hosted inference, thinking turned off. Fast, but weak on data insights |
+| Model | Dashboard generation (of 43) | Typical dashboard time | Dashboards with dropped parts | Tokens per correct dashboard | Data insights (of 10) | Typical data insights time | Tokens per correct insights answer | Notes |
+|-------|:----:|:----:|:----:|:----:|:----:|:----:|:----:|-------|
+| **Qwen 4 35B-A3B** *(recommended)* | 26 | 85 s | 9% | 44K | 7 | 43 s | 13K | Self-hosted, 8-bit quantization, thinking turned off |
+| Qwen 3.8 27B | 27 | 9 s | 17% | 44K | 4 | 7 s | 29K | Hosted inference, thinking turned off. Fast, but weak on data insights |
 
 Both models get most tasks right at least some of the time, but they are much less consistent than the cloud models. They struggle most with calculated measures (such as a percentage of the total), "top N" requests, relative date ranges, and dashboard-wide filters. Their times depend on the hardware or host: Qwen 4 ran on a single workstation, Qwen 3.8 on a hosted-inference provider. Open-weight scores also depend heavily on quantization, host, and sampling settings, so treat them as indicative of a well-configured run rather than fixed numbers.
 
