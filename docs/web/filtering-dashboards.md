@@ -11,7 +11,7 @@ There are two kinds of filters:
 ## Date Filter
 The **Date Filter** is a special kind of filter as it does not have any data associated with it. There’s not a list of values to select from, instead you select a date interval or range. You can choose from a list of predefined date intervals such as "Today", “All Time”, “Previous Month”, or specify your own custom range (from Jan 12, 2019 to Jan 12, 2021).
 
-The **Date Filter** is always the first filter and there can be only **one** Date Filter.
+A dashboard can have more than one **Date Filter**, at any position among its filters. In Edit Mode, users can move Date Filters like the other dashboard filters (see [Reordering Dashboard Filters](../user/filters-dashboard.md#reordering-dashboard-filters)).
 
 ![](images/filtering-date-filter.jpg)
 
@@ -79,7 +79,7 @@ You can find a sample demonstrating Date Filters on [GitHub](https://github.com/
 
 ## Dashboard Filters
 
-**Dashboard Filters** are displayed after the Date Filter, if a Date Filter is defined, and you can have multiple dashboard filters defined for a single dashboard. In this image, there are three dashboard filters defined (Territory, Employee, Product).
+You can have multiple **Dashboard Filters** defined for a single dashboard. In this image, there are three dashboard filters defined (Territory, Employee, Product).
 
 ![](images/filtering-dashboard-filters.jpg)
 
@@ -102,6 +102,16 @@ var allDashboardFilters = revealView.dashboard.filters;
 ```
 
 The `RVDashboard.filters` property returns a read-only collection of `RVDashboardFilter` objects.
+
+When a user reorders the dashboard filters in Edit Mode, `RVDashboard.filters` returns them in their new order, and the `RVDashboard.onFiltersChanged` event fires once for each move with the reordered list. The event also fires when a filter is added or removed.
+
+```js
+revealView.dashboard.onFiltersChanged = (filters) => {
+    //filters is the new list of dashboard filters, in their order on the dashboard
+};
+```
+
+A move can also remove selected values from filters that [cascade](../user/filters-dashboard.md#cascading-filters), as their values follow the new order. Their `selectedValues` change, and `RevealView.onFilterValueChanged` fires, as when the user changes a selection.
 
 ### Get a Specific Filter
 The Reveal SDK provides an API to get a specific dashboard filter without having to loop through the `RVDashboard.filters` property. Instead, you can use either the `RVDashboard.filters.getById` or the `RVDashboard.filters.getByTitle` method.
