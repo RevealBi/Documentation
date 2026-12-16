@@ -26,6 +26,19 @@ When a dashboard is in View Mode:
 - Use **Arrow Keys** to move focus between visualizations on the dashboard.
 - Press **Enter** on a focused visualization to move focus to the maximize button
 
+### Reordering Dashboard Filters (Edit Mode)
+
+When a dashboard is in Edit Mode, use the following keyboard shortcuts to move the focused dashboard filter:
+
+| Key | Action |
+|-----|--------|
+| **Ctrl + Shift + Left Arrow** | Move the filter one position to the left |
+| **Ctrl + Shift + Right Arrow** | Move the filter one position to the right |
+| **Ctrl + Shift + Home** | Move the filter to the start |
+| **Ctrl + Shift + End** | Move the filter to the end |
+
+On macOS, you can also use **Cmd** instead of **Ctrl**. The focus stays on the moved filter. The same moves are available in the filter's menu, which **Space** opens. See [Reordering Dashboard Filters](../user/filters-dashboard.md#reordering-dashboard-filters).
+
 ### Lists and Grid Components
 
 When focus is inside a list, dropdown, or grid-based component, use the **Arrow Keys** to navigate between items. Press **Enter** to select the focused item.

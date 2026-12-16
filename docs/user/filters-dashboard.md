@@ -25,6 +25,20 @@ overflow button next to the dashboard filter and select **Delete**.
 
 ![Removing a dashboard filter with the delete option](images/delete-filter-option.png)
 
+## Reordering Dashboard Filters
+
+The order of the dashboard filters decides which filters [cascade](#cascading-filters) into which. In *Dashboard edit* mode, you can move a dashboard filter, or a Date filter, in any of these ways:
+
+  - **From its menu**. Select the overflow button next to the filter and select **Move left**, **Move right**, **Move to start** or **Move to end**. An option is disabled when the filter is already at that end.
+
+  - **With the keyboard**. With the focus on the filter, press **Ctrl + Shift + Left Arrow** or **Ctrl + Shift + Right Arrow** to move it one position, or **Ctrl + Shift + Home** or **Ctrl + Shift + End** to move it to the start or the end. On macOS, you can also use **Cmd** instead of **Ctrl**. The focus stays on the filter you moved.
+
+  - **By dragging it**. Drag the filter onto another filter to take its place. On a touch screen, touch and hold the filter for half a second, then drag it. When the filters don't fit in the dashboard's width, hold the filter near either end of the row of filters to scroll it. To cancel a drag, press **Esc** or drop the filter above or below the row of filters.
+
+You can undo and redo each move.
+
+Moving a filter can change the values that other filters offer. After a move, the filters that cascade load their values again for the new order, and a selected value that a filter no longer offers is removed from its selection. Undoing the move puts the filter back where it was, but doesn't restore those values. While the filters are updating, they can't be moved.
+
 ## Dashboard Filters and the Visualization Editor
 
 Once there is at least one Dashboard Filter or Date filter defined in the Dashboard
@@ -48,7 +62,7 @@ For instance, if your dashboard has a *Country* filter followed by a *City* filt
 
 Cascading is automatic. There is no setting to turn it on or to link two filters together, but it only happens when both of the following are true:
 
-  - The filter being narrowed down (*City* in the example above) comes **after** the filter that was changed, in the dashboard filters list. Order matters, and it only applies in that direction: a filter never cascades into one that comes before it.
+  - The filter being narrowed down (*City* in the example above) comes **after** the filter that was changed, in the dashboard filters list. Order matters, and it only applies in that direction: a filter never cascades into one that comes before it. You can change the order in *Dashboard edit* mode, see [Reordering Dashboard Filters](#reordering-dashboard-filters).
 
   - Both filters are built directly from the exact same data item. If *Country* is built from a *Countries* table and *City* is built from a different *Orders* table, the two filters will not cascade, even if *Orders* has a country column that could logically link the two, and even if a visualization on the dashboard blends both tables together. Blending tables for a visualization's data does not extend to the dashboard filters. Filter cascading only looks at whether both filters point to the same underlying data item, not at how any visualization combines its data.
 

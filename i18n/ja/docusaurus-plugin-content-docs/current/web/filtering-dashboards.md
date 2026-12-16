@@ -11,7 +11,7 @@
 ## 日付フィルター
 **日付フィルター**は、データが関連付けられていないため、特別な種類のフィルターです。選択できる値のリストはありません。代わりに、日付間隔または範囲を選択します。[今日]、[すべての期間]、[前月] などの事前定義された日付間隔のリストから選択するか、独自のカスタム範囲（2019 年 1 月 12 日から 2021 年 1 月 12 日まで) を指定できます。
 
-**日付フィルター**は常に最初のフィルターであり、1 つしか存在できません。
+ダッシュボードには複数の**日付フィルター**を、フィルターの並びの任意の位置に配置できます。編集モードでは、ユーザーは他のダッシュボード フィルターと同様に日付フィルターを移動できます ([「ダッシュボード フィルターの移動」](../user/filters-dashboard.md#reordering-dashboard-filters)を参照してください)。
 
 ![](images/filtering-date-filter.jpg)
 
@@ -79,7 +79,7 @@ revealView.dashboard.dateFilter = new RVDateDashboardFilter(RVDateFilterType.Cus
 
 ## ダッシュボード フィルター
 
-**ダッシュボード フィルター**は、日付フィルターが定義されている場合、日付フィルターの後に表示され、単一のダッシュボードに複数のダッシュボード フィルターを定義できます。この画像には、3 つのダッシュボード フィルター (Territory、Employee、Product) が定義されています。
+単一のダッシュボードに複数の**ダッシュボード フィルター**を定義できます。この画像には、3 つのダッシュボード フィルター (Territory、Employee、Product) が定義されています。
 
 ![](images/filtering-dashboard-filters.jpg)
 
@@ -101,6 +101,16 @@ var allDashboardFilters = revealView.dashboard.filters;
 ```
 
 `RVDashboard.filters` プロパティは、`RVDashboardFilter` オブジェクトの読み取り専用コレクションを返します。
+
+ユーザーが編集モードでダッシュボード フィルターを移動すると、`RVDashboard.filters` は新しい順序でフィルターを返し、`RVDashboard.onFiltersChanged` イベントが移動ごとに 1 回、新しい順序のリストを引数として発生します。このイベントは、フィルターが追加または削除されたときにも発生します。
+
+```js
+revealView.dashboard.onFiltersChanged = (filters) => {
+    //filters is the new list of dashboard filters, in their order on the dashboard
+};
+```
+
+[カスケード](../user/filters-dashboard.md#フィルターのカスケード)するフィルターの値は新しい順序に従うため、移動によって、それらのフィルターの選択値が削除される場合もあります。その場合、ユーザーが選択を変更したときと同様に、それらのフィルターの `selectedValues` が変更され、`RevealView.onFilterValueChanged` が発生します。
 
 ### 特定のフィルターの取得
 Reveal SDK は、`RVDashboard.filters` プロパティをループすることなく、特定のダッシュボード フィルターを取得するための API を提供します。代わりに、`RVDashboard.filters.getById` または `RVDashboard.filters.getByTitle` メソッドのいずれかを使用できます。
