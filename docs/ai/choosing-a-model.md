@@ -88,7 +88,7 @@ If you need to keep data on your own infrastructure or avoid per-token API costs
 **Use Qwen 4 35B-A3B.** It is the most accurate open-weight model in our current benchmark, and it runs on a capable workstation. We tested an 8-bit quantization with a 64K context window and thinking turned off. Expect it to be noticeably less reliable than the cloud models above, especially on complex dashboards (see the [benchmark summary](#benchmark-summary)).
 
 :::tip Turn thinking off the right way
-How you disable thinking depends on your model server. With servers that accept a reasoning level (for example, koboldcpp), set the provider's `ReasoningEffort` option to `"off"` rather than `"none"`: some servers still open a short thinking block for `"none"`, and the model can then answer with a question instead of a dashboard.
+How you disable thinking depends on your model server. For Qwen 4 on servers that accept a reasoning level, set the provider's `ReasoningEffort` option to `"off"` rather than `"none"`: some servers still open a short thinking block for `"none"`, and the model can then answer with a question instead of a dashboard.
 :::
 
 Run the model with a server that exposes an OpenAI-compatible API — such as [Ollama](https://ollama.ai), [LM Studio](https://lmstudio.ai), or [vLLM](https://github.com/vllm-project/vllm) — and set the `Endpoint` and `Model` options:
