@@ -59,6 +59,7 @@ function Write-ZipText(
 }
 
 $rebuiltBundles = 0
+$unchangedBundles = 0
 
 foreach ($catalogEntry in $catalog.entries) {
     $downloadRelativePath = $catalogEntry.downloadUrl.TrimStart('.', '/').Replace('/', [IO.Path]::DirectorySeparatorChar)
@@ -86,8 +87,8 @@ foreach ($catalogEntry in $catalog.entries) {
         $existingArchive.Dispose()
     }
 
+    $changed = $false
     $sourceFiles = [ordered]@{}
-    $contentChanged = $false
     foreach ($file in $manifest.files) {
         if (-not $file.archivePath.StartsWith('sboms/')) {
             throw "Manifest path '$($file.archivePath)' must start with 'sboms/'."
@@ -107,7 +108,7 @@ foreach ($catalogEntry in $catalog.entries) {
 
         $sourceHash = Get-Sha256 $sourcePath
         if ($file.sha256 -ne $sourceHash) {
-            $contentChanged = $true
+            $changed = $true
         }
         $file.sha256 = $sourceHash
         $sourceFiles[$file.archivePath] = $sourcePath
@@ -117,12 +118,14 @@ foreach ($catalogEntry in $catalog.entries) {
         $readme = $readme.TrimEnd() + [Environment]::NewLine + [Environment]::NewLine +
             'Each SBOM includes an embedded CycloneDX VEX assessment. Review vulnerabilities[].analysis for the status, justification, response, and assessment detail.' +
             [Environment]::NewLine
-        $contentChanged = $true
+        $changed = $true
     }
 
-    # Re-zipping an unchanged bundle only changes entry timestamps, which changes the published hash.
-    if (-not $contentChanged) {
+    # A rebuilt ZIP gets new timestamps, and with them a new SHA-256, even when its content is
+    # the same. A bundle whose files did not change, such as an earlier release, is kept.
+    if (-not $changed) {
         $catalogEntry.sha256 = Get-Sha256 $downloadPath
+        $unchangedBundles += 1
         continue
     }
 
@@ -155,4 +158,4 @@ foreach ($catalogEntry in $catalog.entries) {
     $utf8WithoutBom
 )
 
-Write-Output "Rebuilt $rebuiltBundles SBOM bundles and refreshed catalog hashes."
+Write-Output "Rebuilt $rebuiltBundles SBOM bundles, kept $unchangedBundles unchanged, and refreshed catalog hashes."
