@@ -96,12 +96,6 @@ revealView.onDataSourcesRequested = (callback) => {
 };
 ```
 
-:::info Java
-
-If you use the Java data source provider shown in [On the Server](#on-the-server), set the item's `id` to `MyMongoDBDataSourceItem`, the ID that the Java provider checks. The client code in **Step 1** of [On the Server](#on-the-server) already uses this ID.
-
-:::
-
 When the application runs, create a new Visualization and you will see the newly created MongoDB data source item listed in the "Select a Data Source" dialog.
 
 ![](images/mongodb-data-source-item.jpg)

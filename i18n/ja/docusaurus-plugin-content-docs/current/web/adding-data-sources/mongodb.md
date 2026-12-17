@@ -96,12 +96,6 @@ revealView.onDataSourcesRequested = (callback) => {
 };
 ```
 
-:::info Java
-
-「[サーバー側](#サーバー側)」に示す Java データ ソース プロバイダーを使用する場合は、項目の `id` を、Java プロバイダーが確認する ID である `MyMongoDBDataSourceItem` に設定します。「[サーバー側](#サーバー側)」の**手順 1** のクライアント コードでは、すでにこの ID を使用しています。
-
-:::
-
 アプリケーションが実行されたら、新しい可視化を作成すると、新しく作成された MongoDB データ ソースが [データ ソースの選択] ダイアログに表示されます。
 
 ![](images/mongodb-data-source-item.jpg)
