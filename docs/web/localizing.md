@@ -52,7 +52,37 @@ RevealSdkSettings.localizedStringsProvider = function (element, context) {
 
 ![](images/localization-test-visualization-fields.jpg)
 
-You can use this way to customize the localization behavior for the following element types: `DashboardFilterTitle`, `DashboardTitle`, `FieldLabel`, `VisualizationFieldLabel` and `VisualizationTitle`.
+`localizedStringsProvider` is invoked for the titles and field labels of a dashboard when it is loaded, and for the fields of a data source when they are listed in the visualization editor or when adding a dashboard filter. The table below shows what each element type is raised for.
+
+| Element type | Raised for |
+| --- | --- |
+| `DashboardTitle` | The dashboard's title |
+| `DashboardFilterTitle` | The title of a global (dashboard) filter that has already been added to the dashboard |
+| `VisualizationTitle` | A visualization's title |
+| `FieldLabel` | A source field available to a tabular visualization. This can include fields that are not currently selected by the visualization. Also raised for the fields listed when adding a dashboard filter. |
+| `VisualizationFieldLabel` | A field or calculated column used by a visualization. The element includes its aggregation type, which is `Auto` for non-measure fields. |
+
+## Localizing dashboard filter fields {#localizing-dashboard-filter-fields}
+
+When you choose **Add Dashboard Filter** and then **Select a field**, `localizedStringsProvider` is invoked with a `FieldLabel` element for each field in the list. The label it returns is shown in the list and, once the field is selected, as the filter's **Field** value.
+
+:::note
+This applies to version 2.3.0 and later. In earlier versions, `localizedStringsProvider` is not invoked for this list.
+:::
+
+You can also customize the field names shown in this list with the `revealView.onFieldsInitializing` event. It is raised when the fields of a data source are loaded in the visualization editor and for the field list shown when adding a dashboard filter, and lets you rename, remove, or reorder the fields shown.
+
+```js
+revealView.onFieldsInitializing = function (args) {
+    var editedFields = args.fields;
+    // change name to show to Spend field to Spent
+    var fieldToChange = editedFields.find(f => f.name == "Spend");
+    if (fieldToChange) { fieldToChange.label = "Spent"; }
+    args.fields = editedFields;
+}
+```
+
+Once a field is selected, the filter's **Field** value shows the label assigned through `onFieldsInitializing`, consistent with what was shown in the list.
 
 ## Example: Selecting the locale from a combo box
 

@@ -52,7 +52,33 @@ $.ig.RevealSdkSettings.localizedStringsProvider = function (element, context) {
 
 ![](images/localization-test-visualization-fields.jpg)
 
-この方法を使用して、要素タイプ `DashboardFilterTitle`、`DashboardTitle`、`FieldLabel`、`VisualizationFieldLabel`、および `VisualizationTitle` のローカライズ動作をカスタマイズできます。
+`$.ig.RevealSdkSettings.localizedStringsProvider` は、サポートされているダッシュボードと表示形式のタイトル、およびフィールドのメタデータに対して呼び出されます。ダッシュボード フィルターの追加時に一覧表示されるフィールドに対しては呼び出されません。この一覧をローカライズする方法については、以下の[ダッシュボード フィルターのフィールドをローカライズする](#localizing-dashboard-filter-fields)を参照してください。以下の表は、各要素タイプが何に対して発生するかを示しています。
+
+| 要素タイプ | 発生する対象 |
+| --- | --- |
+| `DashboardTitle` | ダッシュボードのタイトル |
+| `DashboardFilterTitle` | すでにダッシュボードに追加されているグローバル (ダッシュボード) フィルターのタイトル |
+| `VisualizationTitle` | 表示形式のタイトル |
+| `FieldLabel` | 表形式データの表示形式で使用できるソース フィールド。表示形式で現在選択されていないフィールドも含まれる場合があります。 |
+| `VisualizationFieldLabel` | 表示形式で使用されているフィールドまたは計算列。この要素には集計タイプが含まれ、メジャー以外のフィールドでは `Auto` になります。 |
+
+## ダッシュボード フィルターのフィールドをローカライズする {#localizing-dashboard-filter-fields}
+
+**[ダッシュボード フィルターの追加]** を選択し、続けて **[フィールドの選択]** を選択したときに表示される一覧のフィールドに対しては、`$.ig.RevealSdkSettings.localizedStringsProvider` は呼び出されません。そのため、ここから翻訳を返してもこの一覧には反映されません。
+
+この一覧に表示されるフィールド名をカスタマイズするには、代わりに `revealView.onFieldsInitializing` イベントを使用します。このイベントは、表示形式エディターでデータ ソースのフィールドが読み込まれるとき、およびダッシュボード フィルターの追加時に表示されるフィールド一覧に対して発生し、表示されるフィールドの名前変更、削除、並べ替えができます。
+
+```js
+revealView.onFieldsInitializing = function (args) {
+    var editedFields = args.fields;
+    // Spend フィールドの表示名を Spent に変更する
+    var fieldToChange = editedFields.find(f => f.name == "Spend");
+    if (fieldToChange) { fieldToChange.label = "Spent"; }
+    args.fields = editedFields;
+}
+```
+
+このラベルは一覧の項目に適用されます。フィールドを選択した後、フィルターの **[フィールド]** の値には、データ ソースのフィールド名が表示されます。
 
 ## 例: コンボ ボックスからロケールを選択する
 
