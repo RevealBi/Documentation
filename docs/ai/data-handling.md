@@ -63,9 +63,9 @@ Protect metadata storage and its backups as you would the underlying data. Apply
 
 ### Chat state
 
-The built-in chat state manager keeps conversation state in server-process memory across requests. This can include questions, answers, dashboard versions, and analysis results. The built-in manager does not apply a time-based expiration policy; state is removed when its session is cleared, replaced when the session changes datasource or database, or lost when the process ends.
+The built-in chat state manager keeps conversation state in server-process memory across requests. This can include questions, answers, dashboard versions, and analysis results. State is removed when its session is cleared, when the session sits idle past its timeout (`ChatManagerOptions.AuthenticatedSessionTimeoutMinutes`, 120 minutes by default, and `AnonymousSessionTimeoutMinutes`, 10 minutes), when it's dropped to make room under the session caps, or when the process ends. By default a request over another datasource or database replaces the session's state; see [Conversation History](/ai/chat#conversation-history).
 
-`ChatManagerOptions.MaxHistoryTurns` defaults to 20 and controls the recent conversation history selected for prompts. The latest dashboard-bearing turn can also be retained outside that window. This setting does not delete older turns from the in-memory session. Some generation paths also use earlier dashboard versions as context.
+`ChatManagerOptions.MaxHistoryTurns` defaults to 20 and bounds the conversation history a session keeps: older turns are dropped from the in-memory session as well as from prompts. The current dashboard is kept apart from the history. Some generation paths also use earlier dashboard versions as context.
 
 Use the [chat API](/ai/sdk-chat/) to clear the current conversation:
 

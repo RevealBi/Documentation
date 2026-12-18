@@ -48,8 +48,17 @@ console.log('Conversation history cleared');
 
 Use this when:
 - Starting a new topic
-- Switching datasources
 - The user explicitly requests to "start over"
+
+By default the client keeps one conversation per browser tab. `resetContext()` ("New chat") switches the tab to a new session id, so the next message starts a clean conversation even if the previous one is still finishing a request; the session it leaves is deleted on the server. When you set your own [`chatSessionId`](/ai/sdk-request-configuration#chat-session-id), the id is kept and its sessions are cleared instead: the one without a datasource and, when the server keeps one per datasource, the one of each datasource this client chatted on under the id.
+
+If the server keeps one conversation per datasource (a [chat session resolver](/ai/chat#custom-chat-sessions), a preview feature), reset only one datasource's conversation with `datasourceId`. The session id is kept, so the conversations over other datasources stay:
+
+```typescript
+await client.ai.chat.resetContext({ datasourceId: 'my-datasource' });
+```
+
+A user sends one request at a time on a conversation: a message sent while the previous one is still running gets HTTP 429 with the code `ai.session_busy`. See [Conversation History](/ai/chat#conversation-history) for how the server keeps conversations.
 
 ## Dashboard Context
 
