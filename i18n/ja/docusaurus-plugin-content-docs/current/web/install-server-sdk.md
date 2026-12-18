@@ -28,6 +28,12 @@ builder.Services.AddControllers().AddReveal();
 
 ## Node.js
 
+:::note
+
+Node.js SDK には Node.js 22.12 以降が必要です。Node.js 16.13 から 22.11 では、Yarn 1 がエンジン エラーでインストールを停止し、`engine-strict=true` の npm も同様に停止します (`EBADENGINE`)。通常の npm は警告付きでインストールします。ほとんどのバージョンでは、その後 SDK の読み込みが `ERR_REQUIRE_ESM` で失敗します。
+
+:::
+
 1 - Node.js 用の **Reveal SDK** をインストールします。
 
 ```bash npm2yarn

@@ -23,7 +23,7 @@ Reveal SDK で使用されるネイティブ .NET コンポーネントを実行
 :::
 
 ## Node
-- NodeJS 16.3 およびそれ以降
+- Node.js 22.12 およびそれ以降
 - Linux では glibc 2.27 以降 (たとえば Ubuntu 18.04 以降)
 
 :::note
