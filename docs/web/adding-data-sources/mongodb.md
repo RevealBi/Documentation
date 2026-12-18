@@ -13,6 +13,47 @@ Currently, the Reveal SDK is in the process of decoupling the data sources from 
 
 :::
 
+## Installation
+
+<Tabs groupId="code" queryString>
+  <TabItem value="aspnet" label="ASP.NET" default>
+
+For ASP.NET applications, you need to install a separate NuGet package to enable MongoDB support:
+
+```bash
+dotnet add package Reveal.Sdk.Data.MongoDB
+```
+
+Then register the MongoDB data source in `Program.cs`: add `using Reveal.Sdk.Data;`, and change the `AddReveal()` call that you added in [Installing the Server SDK](../install-server-sdk.md) to the following:
+
+```csharp title="Program.cs"
+using Reveal.Sdk;
+using Reveal.Sdk.Data;
+
+builder.Services.AddControllers().AddReveal( builder =>
+{
+    builder.DataSources.RegisterMongoDB();
+});
+```
+
+  </TabItem>
+  <TabItem value="node" label="Node.js">
+
+For Node.js applications, the MongoDB data source is already included in the main Reveal SDK package. No additional installation is required beyond the standard Reveal SDK setup.
+
+  </TabItem>
+  <TabItem value="node-ts" label="Node.js - TS">
+
+For Node.js applications, the MongoDB data source is already included in the main Reveal SDK package. No additional installation is required beyond the standard Reveal SDK setup.
+
+  </TabItem>
+  <TabItem value="java" label="Java">
+
+For Java applications, the MongoDB data source is included in the main Reveal SDK package starting with Java SDK 2.0.0. No additional installation is required beyond the standard Reveal SDK setup.
+
+  </TabItem>
+</Tabs>
+
 ## On the Client
 
 **Step 1** - Add an event handler for the `RevealView.onDataSourcesRequested` event.
@@ -48,18 +89,12 @@ revealView.onDataSourcesRequested = (callback) => {
     mongoDataSource.title = "My MongoDB";
 
     var mongoDsi = new RVMongoDBDataSourceItem(mongoDataSource);
-    mongoDsi.id = "MyMongoDatasourceItem";
+    mongoDsi.id = "MyMongoDBDataSourceItem";
     mongoDsi.title = "My MongoDB Item";  
 
     callback(new RevealDataSources([mongoDataSource], [mongoDsi], false));
 };
 ```
-
-:::info Java
-
-If you use the Java data source provider shown in [On the Server](#on-the-server), set the item's `id` to `MyMongoDBDataSourceItem`, the ID that the Java provider checks. The client code in **Step 1** of [On the Server](#on-the-server) already uses this ID.
-
-:::
 
 When the application runs, create a new Visualization and you will see the newly created MongoDB data source item listed in the "Select a Data Source" dialog.
 
@@ -91,31 +126,35 @@ revealView.onDataSourcesRequested = (callback) => {
   <TabItem value="aspnet" label="ASP.NET" default>
 
 ```cs
+using Reveal.Sdk;
+using Reveal.Sdk.Data;
+using Reveal.Sdk.Data.MongoDB;
+
 public class DataSourceProvider : IRVDataSourceProvider
 {
-    public Task<RVDataSourceItem> ChangeDataSourceItemAsync(IRVUserContext userContext, string dashboardId, RVDataSourceItem dataSourceItem)
+    public async Task<RVDataSourceItem> ChangeDataSourceItemAsync(IRVUserContext userContext, string dashboardId, RVDataSourceItem dataSourceItem)
     {
         if (dataSourceItem is RVMongoDBDataSourceItem mongoDsi)
         {
             //required: update underlying data source
-            ChangeDataSourceAsync(userContext, mongoDsi.DataSource);
+            await ChangeDataSourceAsync(userContext, mongoDsi.DataSource);
 
             //only change the table if we have selected our data source item
-            if (mongoDsi.Id == "MyMongoDatasourceItem")
+            if (mongoDsi.Id == "MyMongoDBDataSourceItem")
             {
                 //set the collection
-                mongoDsi.collection = "orders";
+                mongoDsi.Collection = "orders";
             }
         }
-        return Task.FromResult(dataSourceItem);
+        return dataSourceItem;
     }
 
     public Task<RVDashboardDataSource> ChangeDataSourceAsync(IRVUserContext userContext, RVDashboardDataSource dataSource)
     {
         if (dataSource is RVMongoDBDataSource mongoDatasource)
         {
-            mongoDatasource.connectionString = "mongodb+srv://cluster0.ta2xrrt.mongodb.net/";
-            mongoDatasource.database = "test";
+            mongoDatasource.ConnectionString = "mongodb+srv://cluster0.ta2xrrt.mongodb.net/";
+            mongoDatasource.Database = "test";
         }
         return Task.FromResult(dataSource);
     }
@@ -131,10 +170,10 @@ const dataSourceItemProvider = async (userContext, dataSourceItem) => {
 	if (dataSourceItem instanceof reveal.RVMongoDBDataSourceItem) {
 
 		//required: update underlying data source
-		dataSourceProvider(userContext, dataSourceItem.dataSource);
+		await dataSourceProvider(userContext, dataSourceItem.dataSource);
 
 		//only change the collection if we have selected our data source item
-		if (dataSourceItem.id === "MyMongoDBDatasourceItem") {
+		if (dataSourceItem.id === "MyMongoDBDataSourceItem") {
 			dataSourceItem.collection = "orders";
 		}		
 	}
@@ -159,10 +198,10 @@ const dataSourceItemProvider = async (userContext: IRVUserContext | null, dataSo
 	if (dataSourceItem instanceof RVMongoDBDataSourceItem) {
 
 		//required: update underlying data source
-		dataSourceProvider(userContext, dataSourceItem.dataSource);
+		await dataSourceProvider(userContext, dataSourceItem.dataSource);
 
 		//only change the collection if we have selected our data source item
-		if (dataSourceItem.id === "MyMongoDBDatasourceItem") {
+		if (dataSourceItem.id === "MyMongoDBDataSourceItem") {
 			dataSourceItem.collection = "orders";
 		}		
 	}
@@ -225,6 +264,58 @@ public class DataSourceProvider implements IRVDataSourceProvider {
 If the connection string already contains credentials, the credentials returned by the authentication provider are not used. Don't hard-code credentials in your source code: read them from a secure configuration store. For more information, see the [Authentication](../authentication.md#usernamepassword-authentication) topic.
 
 <Tabs groupId="code" queryString>
+  <TabItem value="aspnet" label="ASP.NET" default>
+
+```cs
+using Reveal.Sdk;
+using Reveal.Sdk.Data;
+using Reveal.Sdk.Data.MongoDB;
+
+public class AuthenticationProvider : IRVAuthenticationProvider
+{
+    public Task<IRVDataSourceCredential> ResolveCredentialsAsync(IRVUserContext userContext, RVDashboardDataSource dataSource)
+    {
+        IRVDataSourceCredential userCredential = null;
+        if (dataSource is RVMongoDBDataSource)
+        {
+            //user name, password and authentication database
+            userCredential = new RVUsernamePasswordDataSourceCredential("your_username", "your_password", "admin");
+        }
+        return Task.FromResult(userCredential);
+    }
+}
+```
+
+  </TabItem>
+
+  <TabItem value="node" label="Node.js">
+
+```js
+const authenticationProvider = async (userContext, dataSource) => {
+	if (dataSource instanceof reveal.RVMongoDBDataSource) {
+		//user name, password and authentication database
+		return new reveal.RVUsernamePasswordDataSourceCredential("your_username", "your_password", "admin");
+	}
+	return null;
+}
+```
+
+  </TabItem>
+
+  <TabItem value="node-ts" label="Node.js - TS">
+
+```ts
+const authenticationProvider = async (userContext: IRVUserContext | null, dataSource: RVDashboardDataSource) => {
+	if (dataSource instanceof RVMongoDBDataSource) {
+		//user name, password and authentication database
+		return new RVUsernamePasswordDataSourceCredential("your_username", "your_password", "admin");
+	}
+	return null;
+}
+```
+
+  </TabItem>
+
   <TabItem value="java" label="Java">
 
 ```java
@@ -245,10 +336,65 @@ public class AuthenticationProvider implements IRVAuthenticationProvider {
 </Tabs>
 
 
-**Step 4** - In Java, register the data source provider and the authentication provider with `RevealServerBuilder`. The Reveal server calls them only after they are registered. Pass the server that `RevealServerBuilder` builds to `RevealEngineServlet`, as shown in [Installing the Server SDK](../install-server-sdk.md).
+**Step 4** - Register the data source provider and the authentication provider. The Reveal server calls them only after they are registered.
 
 <Tabs groupId="code" queryString>
+  <TabItem value="aspnet" label="ASP.NET" default>
+
+In `Program.cs`, add these lines to the `AddReveal` callback from [Installation](#installation), after `RegisterMongoDB()`. Don't add a second `AddReveal` call.
+
+```csharp title="Program.cs"
+// Inside the AddReveal callback, after builder.DataSources.RegisterMongoDB();
+builder.AddDataSourceProvider<DataSourceProvider>();
+builder.AddAuthenticationProvider<AuthenticationProvider>();
+```
+
+  </TabItem>
+  <TabItem value="node" label="Node.js">
+
+In `main.js`, replace the `app.use('/', reveal());` line that you added in [Installing the Server SDK](../install-server-sdk.md) with the following code, placed after the provider functions. Don't mount a second Reveal middleware on the same path.
+
+```js title="main.js"
+const revealOptions = {
+	authenticationProvider: authenticationProvider,
+	dataSourceProvider: dataSourceProvider,
+	dataSourceItemProvider: dataSourceItemProvider
+};
+
+app.use('/', reveal(revealOptions));
+```
+
+  </TabItem>
+  <TabItem value="node-ts" label="Node.js - TS">
+
+In `main.ts`, import `reveal` and the types that the examples on this page use, in place of `require('reveal-sdk-node')` from [Installing the Server SDK](../install-server-sdk.md). Then replace the `app.use('/', reveal());` line with the following code, placed after the provider functions. Don't mount a second Reveal middleware on the same path.
+
+```ts title="main.ts"
+import reveal, {
+	IRVUserContext,
+	RevealOptions,
+	RVDashboardDataSource,
+	RVDataSourceItem,
+	RVMongoDBDataSource,
+	RVMongoDBDataSourceItem,
+	RVUsernamePasswordDataSourceCredential
+} from 'reveal-sdk-node';
+
+// ...the provider functions from the previous steps...
+
+const revealOptions: RevealOptions = {
+	authenticationProvider: authenticationProvider,
+	dataSourceProvider: dataSourceProvider,
+	dataSourceItemProvider: dataSourceItemProvider
+};
+
+app.use('/', reveal(revealOptions));
+```
+
+  </TabItem>
   <TabItem value="java" label="Java">
+
+In Java, register the providers with `RevealServerBuilder`. Pass the server that `RevealServerBuilder` builds to `RevealEngineServlet`, as shown in [Installing the Server SDK](../install-server-sdk.md).
 
 ```java
 new RevealServerBuilder()
@@ -269,6 +415,18 @@ The source code to this sample can be found on [GitHub](https://github.com/Revea
 ## API Reference
 
 <Tabs groupId="code" queryString>
+<TabItem value="aspnet" label="ASP.NET" default>
+
+* [RVMongoDBDataSource](https://help.revealbi.io/api/aspnet/latest/Reveal.Sdk.Data.MongoDB.RVMongoDBDataSource.html) - Represents a MongoDB data source
+* [RVMongoDBDataSourceItem](https://help.revealbi.io/api/aspnet/latest/Reveal.Sdk.Data.MongoDB.RVMongoDBDataSourceItem.html) - Represents a MongoDB data source item
+
+</TabItem>
+<TabItem value="node" label="Node.js">
+
+* [RVMongoDBDataSource](https://help.revealbi.io/api/javascript/latest/classes/rvmongodbdatasource.html) - Represents a MongoDB data source
+* [RVMongoDBDataSourceItem](https://help.revealbi.io/api/javascript/latest/classes/rvmongodbdatasourceitem.html) - Represents a MongoDB data source item
+
+</TabItem>
 <TabItem value="java" label="Java">
 
 * [RVMongoDBDataSource](https://help.revealbi.io/api/java/latest/io/revealbi/core/data/RVMongoDBDataSource.html) - Represents a MongoDB data source
