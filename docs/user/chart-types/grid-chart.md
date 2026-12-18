@@ -157,12 +157,15 @@ The copied text is comma-separated rather than tab-separated. Spreadsheet applic
 
 ## Row Shading
 
-Rows sit on a single flat background and are separated by horizontal rules, rather than being shaded in alternating bands.
+Every other row is shaded, which makes a wide grid easier to read across. The shading is **on by default**, and there is no setting to turn it off or to change its color.
 
-:::caution
-Alternate row shading is **not currently available**, and there is no setting to enable it.
+- The grid component colors the shaded rows itself, from the theme's row background: slightly darker on a light theme and slightly lighter on a dark theme. It follows the active theme, so there is no separate color to set.
+- Rows alternate by their position in the grid, and in a grouped grid the group header rows count as rows: a header in a shaded position is shaded like any other row, slightly darker than its own background on a light theme and slightly lighter on a dark theme. A header's shading can therefore change as the groups above it are expanded or collapsed.
+- A cell with a conditional formatting background keeps that background on a shaded row.
+- PDF and image exports of the dashboard show the shading as it appears on screen.
 
-It was **intentionally disabled**, because the feature conflicts with capabilities such as grouping, cell merging and conditional formatting, resulting in inconsistent visual behavior. It remains off pending a design that works consistently across all grid features.
+:::info
+The shading applies to the default grid of the web SDK. The [legacy grid](../../web/beta-features.md#using-the-legacy-grid) is unchanged.
 :::
 
 ## Working With the Grid Chart in the Visualization Editor
@@ -293,7 +296,7 @@ The following are not available through the SDK today. Note the distinction the 
 
 | Feature | Status |
 |---|---|
-| **Alternate row shading** | **Intentionally disabled**, and there is no property to enable it — it conflicts with grouping, cell merging and conditional formatting. Pending a design that works across all grid features. See [Row Shading](#row-shading) |
+| **Alternate row shading** | **On by default**, with the grid component's own colors derived from the theme. There is no property to turn it off or to set its colors. See [Row Shading](#row-shading) |
 | **Configuring selection** | Selection and copying **work for the end-user** ([Selecting and Copying Cells](#selecting-and-copying-cells)), but there is no API to choose a selection mode, disable copying, or set and read the selection from code. Use `onVisualizationDataPointClicked` to respond to a clicked cell |
 | **Copying raw values** | Copied values are always formatted as displayed; there is no option to copy the underlying values |
 | **Multiple selected ranges** | Only one cell range can be selected at a time; selecting another replaces it |
