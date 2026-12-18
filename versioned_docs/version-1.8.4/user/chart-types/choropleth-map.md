@@ -48,7 +48,7 @@ Reveal has a great variety of predefined maps available for your choropleth visu
 
 *Location names* column in your data set has to match the actual geographic units on the selected map. For example, if you choose the USA map, you need to provide a column in your data set containing state names.
 
-To have your location column recognized by Reveal, provide the locations' full names or official 2- or 3-letter abbreviations. Be consistent with the format you provide and don't mix full names and abbreviations.
+To have your location column recognized by Reveal, provide the locations' full names, [ISO 3166-1 alpha-3](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3) three-letter country codes, or two-letter USPS abbreviations for US states. ISO 3166-1 alpha-2 country codes, such as `US` or `GB`, aren't recognized. Some common country abbreviations, such as `UK` and `UAE`, are also recognized. Be consistent with the format you provide and don't mix full names and abbreviations.
 
 Find more specific information about the Location format and requirements in [How to prepare Your Data for a Choropleth Map](location-data-requirements.md).
 
@@ -100,3 +100,143 @@ Hovering over a shape on the map will highlight it, and a tooltip will appear (s
 :::note
 **Available Maps:** You can drill down into maps only if the map for the subordinate level is available. Find the available maps under *Map* in the *Choropleth Data* section.
 :::
+
+## Self-Hosting Map Files
+
+This section is for developers who embed the Reveal SDK in a web application.
+
+At runtime, a choropleth map downloads map metadata, localized map names, and shape files. By default, the browser requests these files from the Infragistics CDN (`dl.infragistics.com`), even when you [host the SDK JavaScript files yourself](../../web/install-client-sdk.md#using-javascript-files). If users can't reach the CDN, or your policies require all assets to come from your own servers, host the map files yourself.
+
+### Requests Made by Default
+
+| Files | Default location | Controlled by |
+|---|---|---|
+| `MapData.json` (map metadata) | `https://dl.infragistics.com/xplatform/reveal/v1.0.0.2/` | `$.ig.RevealSdkSettings.shapeFilesUrl` |
+| `MapStrings.*.json` (localized map names) | `https://dl.infragistics.com/xplatform/reveal/v1.0.0.2/` | `$.ig.RevealSdkSettings.shapeFilesUrl` |
+| `.shp` and `.dbf` shape files | `dl.infragistics.com/xplatform/shapes/`, over the same protocol (HTTP or HTTPS) as the page | `serverPath` in `MapData.json` |
+
+### Required Files
+
+<!-- Documentation#809: the map file source is the existing Infragistics CDN. The download steps and the script were tested on 2026-12-10 with Reveal SDK 2.3.2 and 1.8.4 (complete set served from the application's own host, CDN blocked, English and Japanese browser languages). Update this section if the SDK changes its default map file URLs or the MapData.json format. Publish this topic before or together with the API reference that links to its self-hosting-map-files anchor. -->
+
+Put the map files in a single folder that your web server serves, for example `assets/maps`:
+
+```
+assets/maps/
+├── MapData.json
+├── MapStrings.en.en.json
+├── MapStrings.en.ja.json
+├── MapStrings.ja.en.json
+├── world_countries_all.dbf
+├── world_countries_all.shp
+├── usa_states_ak_below.dbf
+├── usa_states_ak_below.shp
+└── ... (a .shp and .dbf pair for each map)
+```
+
+- `MapData.json` lists the available maps. Each map's `fileName` names its `.shp` and `.dbf` pair.
+- The `MapStrings` files hold localized map names. Keep all the `MapStrings` files that `MapData.json` lists: the SDK chooses which ones to load from the browser language and from the **Data is written in** setting of each map.
+- For each map, the SDK requests only the `.shp` and `.dbf` files. It doesn't request `.shx` files or other shape file components.
+
+### Download the Map Files
+
+The SDK loads its default map files from the Infragistics CDN. To host them yourself, download the same files. `MapData.json` lists all of them:
+
+1. Download `https://dl.infragistics.com/xplatform/reveal/v1.0.0.2/MapData.json`.
+2. For each `fileName` in `localizationFiles`, download `https://dl.infragistics.com/xplatform/reveal/v1.0.0.2/<fileName>.json`.
+3. For each `fileName` in `shapeFiles`, download `<fileName>.shp` and `<fileName>.dbf` from `https://dl.infragistics.com/xplatform/shapes/`. Include the maps listed under `children`, at every level: the USA maps, for example, are nested. Skip entries that don't have a `fileName`.
+4. Put all the files in one folder, and edit `MapData.json` as described in [Where Shape Files Load From](#where-shape-files-load-from). As downloaded, `MapData.json` still loads the shape files from the CDN.
+
+Optionally, save this PowerShell 7 script as a file, for example `Get-MapFiles.ps1`, and run it to download the complete set into `assets/maps`. The script stops at the first download that fails. If it stops with an error, the set is incomplete: fix the cause and run the script again.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$mapDataUrl = 'https://dl.infragistics.com/xplatform/reveal/v1.0.0.2/MapData.json'
+$dest = 'assets/maps'
+New-Item -ItemType Directory -Force $dest | Out-Null
+Invoke-WebRequest $mapDataUrl -OutFile "$dest/MapData.json"
+$mapData = Get-Content "$dest/MapData.json" -Raw | ConvertFrom-Json
+foreach ($name in $mapData.localizationFiles.fileName) {
+    Invoke-WebRequest ($mapDataUrl -replace 'MapData\.json$', "$name.json") -OutFile "$dest/$name.json"
+}
+function Get-ShapeFileName($maps) {
+    foreach ($map in $maps) { if ($map.fileName) { $map.fileName }; if ($map.children) { Get-ShapeFileName $map.children } }
+}
+$shapesUrl = $mapData.serverPath -replace '^http:', 'https:'
+foreach ($name in Get-ShapeFileName $mapData.shapeFiles | Sort-Object -Unique) {
+    foreach ($ext in 'shp', 'dbf') { Invoke-WebRequest "$shapesUrl$name.$ext" -OutFile "$dest/$name.$ext" }
+}
+```
+
+:::note
+
+The map files on the CDN aren't tied to a specific SDK release, and they can change without a new SDK release. These steps were tested with Reveal SDK 2.3.2 and 1.8.4. Keep your downloaded copy of the files. When you upgrade the SDK, check that your maps render correctly with that copy instead of automatically replacing it with a new download. If you download the files again, test your maps before you deploy them.
+
+:::
+
+### Configure the Map Files URL
+
+Set `$.ig.RevealSdkSettings.shapeFilesUrl` to the URL of the folder before you load a dashboard. The URL **must end with a slash**: the SDK appends the `MapStrings` file names directly to it.
+
+```js
+$.ig.RevealSdkSettings.shapeFilesUrl = "https://example.com/assets/maps/";
+```
+
+`$.ig.RevealSdkSettings.visualizations.maps.shapeFilesUrl` is the same setting.
+### Where Shape Files Load From
+
+For each map, the SDK requests `<base>/<fileName>.shp` and `<base>/<fileName>.dbf`, where `<base>` is the first of these values that is set:
+
+1. The map's `serverOverride` in `MapData.json`.
+2. `serverPath` in `MapData.json`.
+3. `<shapeFilesUrl>/<relativeServerPath>`, where `relativeServerPath` is also set in `MapData.json`.
+
+Check these values in your `MapData.json` before you deploy it. The `MapData.json` that you download from the CDN sets `serverPath` to `http://dl.infragistics.com/xplatform/shapes/` and doesn't contain `relativeServerPath`, so shape files keep loading from the CDN. Change the values for the folder where you put the shape files:
+
+- **The `shapeFilesUrl` folder:** set `serverPath` to `null` and `relativeServerPath` to an empty string. The SDK then requests URLs such as `https://example.com/assets/maps///world_countries_all.shp`.
+
+  ```json
+  "serverPath": null,
+  "relativeServerPath": "",
+  ```
+
+- **A subfolder of the `shapeFilesUrl` folder:** set `serverPath` to `null` and `relativeServerPath` to the subfolder name, for example `"relativeServerPath": "shapes"`. The SDK then requests URLs such as `https://example.com/assets/maps//shapes/world_countries_all.shp`.
+- **Any other folder:** set `serverPath` to the absolute URL of the folder, without a trailing slash, for example `"serverPath": "https://example.com/assets/maps"`.
+
+A map that sets `serverOverride` loads its shape files from that URL instead.
+
+:::caution
+
+If `serverPath` is `null` or empty, always set `relativeServerPath`, even to an empty string. If `relativeServerPath` is missing, the SDK requests the shape files from a folder named `null`, for example `https://example.com/assets/maps//null/world_countries_all.shp`, and the maps stay blank.
+
+:::
+
+The SDK changes the protocol of `serverPath` to the protocol of the page: on an HTTPS page, `http:` becomes `https:`, and on an HTTP page, `https:` becomes `http:`. The host in `serverPath` must therefore serve the shape files over the same protocol as your application pages. The SDK doesn't change the protocol of `shapeFilesUrl`.
+
+### Repeated Slashes in Map File URLs
+
+The SDK inserts a slash between `shapeFilesUrl` and `MapData.json`, and between the parts of a shape file URL. Because `shapeFilesUrl` ends with a slash, these URLs contain repeated slashes, for example `https://example.com/assets/maps//MapData.json`. Web servers that resolve URL paths to folders, such as the ASP.NET Core static file middleware, serve these URLs. A host that treats each URL path as an exact file name returns 404 instead. On such a host, add a rule that merges repeated slashes. An absolute `serverPath` removes repeated slashes from shape file URLs, but not from the `MapData.json` URL.
+
+### Hosting Requirements
+
+- Serve `.shp` and `.dbf` files, for example as `application/octet-stream`. Some web servers, such as IIS and the ASP.NET Core static file middleware, don't serve unknown file types by default.
+- If your application uses a Content Security Policy, allow the map files' host in `connect-src`.
+- If the map files are on a different origin than your pages (a different scheme, host, or port), configure CORS on the map host:
+  - The SDK requests `MapData.json` and the `MapStrings` files with a `Cache-Control` header, so the browser first sends a preflight `OPTIONS` request for each of them. Answer the preflight with a 2xx status, an `Access-Control-Allow-Origin` header that names your application's origin, and an `Access-Control-Allow-Headers` header that includes `Cache-Control`.
+  - Return the `Access-Control-Allow-Origin` header with every map file response, including the `.shp` and `.dbf` files. The SDK requests the `.shp` and `.dbf` files without custom headers, so the browser doesn't send a preflight for them.
+- The SDK adds the headers from `$.ig.RevealSdkSettings.setAdditionalHeadersProvider`, and credentials if you set `$.ig.RevealSdkSettings.requestWithCredentialsFlag` to `true`, only to requests whose URL starts with the URL set with `$.ig.RevealSdkSettings.setBaseUrl` (by default, the origin of your pages). If your map files are under that URL and on a different origin than your pages, for example because your Reveal server hosts them, the `MapData.json` and `MapStrings` requests include those headers and credentials. In that case, also configure the map host as follows:
+  - Include the names of the headers that your additional headers provider returns for these URLs in `Access-Control-Allow-Headers`, together with `Cache-Control`.
+  - If `requestWithCredentialsFlag` is `true`, return `Access-Control-Allow-Credentials: true` in the preflight response and with every map file response, and set `Access-Control-Allow-Origin` to your application's origin. Browsers reject the wildcard `*` for requests that include credentials.
+
+### Troubleshooting Blank Maps
+
+If a choropleth map stays blank after you host the map files yourself, open the browser developer tools, select **Disable cache** in the **Network** tab, and reload the page. Filter the requests by `MapData`, `MapStrings`, `.shp`, and `.dbf`, and check that every request goes to your host and returns status 200:
+
+- A request such as `.../mapsMapStrings.en.en.json` means `shapeFilesUrl` is missing its trailing slash.
+- Shape file requests to `dl.infragistics.com` mean `serverPath` in `MapData.json` still points to the CDN.
+- Shape file requests to a URL that contains `/null/` suggest that `serverPath` is `null` or empty and `relativeServerPath` is missing from `MapData.json`. Check those values first.
+- Shape file requests that fail over HTTP or HTTPS mean the host in `serverPath` doesn't serve the shape files over the protocol of the page.
+- A 404 response for a URL that contains `//` can mean that your host doesn't accept repeated slashes. To check, request the same URL with single slashes. If that request succeeds, the host doesn't accept repeated slashes.
+- A console error that says a request was blocked by CORS policy means the map host doesn't answer the preflight request or doesn't return the required CORS headers. The error message names the header that is missing or not allowed. Browsers can cache preflight results for as long as the `Access-Control-Max-Age` header allows, so after you change the CORS configuration, test in a new private browser window or wait for the cached result to expire.
+
+The SDK doesn't log its own error when a map file fails to load; the only sign in the console is the browser's error. To confirm that nothing depends on the CDN, block `dl.infragistics.com` in the **Network request blocking** panel of the developer tools, keep **Disable cache** selected, and load a dashboard that contains a choropleth map.
