@@ -22,6 +22,9 @@ import TabItem from '@theme/TabItem';
 #### Java および Node.js
 - Linux では、.NET 10 と同様に、エンジンに glibc 2.27 以降 (たとえば Ubuntu 18.04 以降) が必要になりました。Ubuntu 16.04 など、glibc がそれより古いディストリビューションでは、エンジンを起動できなくなりました。
 
+#### Node.js
+- Node.js SDK には Node.js 22.12 以降が必要になりました。エクスポート用に Chromium をダウンロードして起動するライブラリが、この版を必要とするためです。Node.js 16.13 から 22.11 では、Yarn 1 がエンジン エラーでインストールを停止し、`engine-strict=true` の npm も同様に停止します (`EBADENGINE`)。通常の npm は警告付きでインストールします。ほとんどのバージョンでは、その後アプリケーションが起動しません: `require('reveal-sdk-node')` が、エクスポートを使わなくても `Error [ERR_REQUIRE_ESM]: require() of ES Module ... not supported` で失敗します。Node.js 22.12 以降 (22、24、26) にアップグレードしてください。すぐにアップグレードできない場合は、以前の `reveal-sdk-node` バージョンを `^` や `~` なしで正確に固定してください。
+
 #### ASP.NET
 - .NET 10 プロジェクトでは、`Reveal.Sdk.AspNetCore` が `Microsoft.AspNetCore.Mvc.NewtonsoftJson`、`Microsoft.Extensions.Hosting`、`Microsoft.Extensions.ObjectPool` のバージョン 10.0.0 以降に依存するようになりました。これらのいずれかの古いバージョンを参照している .NET 10 アプリケーションはビルドできなくなり、`error NU1605: Detected package downgrade` で失敗します。参照を 10.0.0 以降に更新するか、削除してください。.NET 8 プロジェクトは影響を受けません。
 
@@ -31,6 +34,10 @@ import TabItem from '@theme/TabItem';
 
 - エンジン プロセスの停止後、サーバーはすべてのリクエストに 503 を返していましたが、アプリケーションがそれを検出する方法がなかったため、ヘルス チェックは正常と報告し続けていました。現在は `IRevealServer.getStatus()` で障害を報告します。
 - サーバー側エクスポートがサーバーで失敗した場合、`ExportException` がスローされるようになりました。以前は、ファイルを書き込む `export` および `exportTo...` メソッドが、ファイル パスの代わりにエラー テキストを返していました。返されたパスを確認している場合は、[サーバー エクスポート](https://help.revealbi.io/ja/web/server-export/?code=java#例-サーバーでのエクスポート)の例のように、代わりに例外を処理してください。
+
+#### Node.js
+
+- Node.js 24.16、24.17、26.1 以降で、Chromium がないマシンでの最初のエクスポートが "Chromium download finished" の後にハングしなくなりました。
 
 ## 2.3.2 (November 12, 2026)
 
