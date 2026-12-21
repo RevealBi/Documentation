@@ -134,6 +134,31 @@ Any other target generates only the tables it names, and merges them into the da
 
 The datasource must already have usable metadata. To generate databases or tables of a datasource that has none, generate the whole datasource first. When its last generation failed or produced no tables, generate the whole datasource with `forceRegeneration`, because without it the datasource is skipped.
 
+### Repairing metadata for PostgreSQL uuid columns after upgrading
+
+Earlier Reveal AI releases did not handle PostgreSQL `uuid` columns (see [Reveal.Sdk issue 742](https://github.com/RevealBi/Reveal.Sdk/issues/742)). In metadata they generated for a PostgreSQL datasource, `uuid` columns have no cached filter values, and generated visualizations that label, sort or filter by one of those columns fail with `42883: function lower(uuid) does not exist`.
+
+Upgrading to the Reveal AI release that includes the fix does not repair metadata that is already stored. Repair it once per affected database:
+
+1. Upgrade the Reveal AI packages.
+2. Send a request that targets the database, without `forceRegeneration`:
+
+   ```bash
+   curl -X POST https://your-server.com/api/reveal/ai/metadata/generate \
+     -H "Content-Type: application/json" \
+     -d '{ "targets": [ { "datasourceId": "<datasource id>", "database": "<database>" } ] }'
+   ```
+
+   After the upgrade, tables with `uuid` columns no longer match their stored metadata, so they are processed: the `uuid` columns get their cached filter values, and descriptions, aliases and user edits are kept. A table without `uuid` columns is skipped when its metadata is complete. It is still processed when its metadata is incomplete, when its stored metadata has no record of its schema to compare against, or when its schema changed since it was stored. Every field of a processed table has its statistics refreshed, not only the `uuid` columns. Sending the request again skips every table that is now complete and unchanged.
+3. Regenerate saved dashboards that use a `uuid` field. They keep the field properties they were saved with.
+
+Keep these points in mind:
+
+- Keep `database` in the target. Without `forceRegeneration`, a target with only a `datasourceId` is skipped when the datasource has metadata, and with `forceRegeneration` it rebuilds the whole datasource.
+- Restarting the application or waiting for the scheduled run of the [Metadata Service](/ai/metadata-catalog#metadata-service-options) does not repair the metadata, because neither reads the schema again.
+- The request also resumes any pending field statistics elsewhere in the datasource. That can process tables outside the targeted database, whether or not semantic enrichment is enabled.
+- With semantic enrichment enabled, the request can send AI requests: for pending enrichment, for a processed table that still needs enrichment, and for empty datasource or database descriptions.
+
 ### Catalog restrictions
 
 Targets are checked against the datasource's catalog definition. When the catalog lists the datasource's `Databases`, only those databases can be targeted, and for a database with `"DiscoveryMode": "Restricted"`, only its listed tables. A target the catalog doesn't allow is rejected rather than silently skipped.
