@@ -59,6 +59,11 @@ Java アプリケーションの場合、Azure Cosmos DB データ ソースは�
   <TabItem value="aspnet" label="ASP.NET" default>
 
 ```csharp
+using System.Threading.Tasks;
+using Reveal.Sdk;
+using Reveal.Sdk.Data;
+using Reveal.Sdk.Data.AzureCosmosDB;
+
 // Create a data source provider
 public class DataSourceProvider : IRVDataSourceProvider
 {
@@ -89,7 +94,7 @@ public class DataSourceProvider : IRVDataSourceProvider
             cosmosDataSource.AccountEndpoint = "https://your-account.documents.azure.com:443/";
             cosmosDataSource.Database = "Sales";
             cosmosDataSource.ApplicationRegion = "East US";
-            cosmosDataSource.ConnectionMode = "Gateway";
+            cosmosDataSource.ConnectionMode = RVAzureCosmosDBConnectionMode.Gateway;
             cosmosDataSource.AcceptAnyServerCertificate = false;
         }
 
@@ -123,7 +128,7 @@ const dataSourceProvider = async (userContext, dataSource) => {
         dataSource.accountEndpoint = "https://your-account.documents.azure.com:443/";
         dataSource.database = "Sales";
         dataSource.applicationRegion = "East US";
-        dataSource.connectionMode = "Gateway";
+        dataSource.connectionMode = reveal.RVAzureCosmosDBConnectionMode.Gateway;
         dataSource.acceptAnyServerCertificate = false;
     }
 
@@ -156,7 +161,7 @@ const dataSourceProvider = async (userContext: IRVUserContext | null, dataSource
         dataSource.accountEndpoint = "https://your-account.documents.azure.com:443/";
         dataSource.database = "Sales";
         dataSource.applicationRegion = "East US";
-        dataSource.connectionMode = "Gateway";
+        dataSource.connectionMode = RVAzureCosmosDBConnectionMode.Gateway;
         dataSource.acceptAnyServerCertificate = false;
     }
 

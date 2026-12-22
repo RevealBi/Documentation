@@ -197,12 +197,17 @@ Authentication for Amazon Athena is handled on the server side using AWS credent
   <TabItem value="aspnet" label="ASP.NET" default>
 
 ```csharp
+using System.Threading.Tasks;
+using Reveal.Sdk;
+using Reveal.Sdk.Data;
+using Reveal.Sdk.Data.Amazon.Athena;
+
 public class AuthenticationProvider: IRVAuthenticationProvider
 {
     public Task<IRVDataSourceCredential> ResolveCredentialsAsync(IRVUserContext userContext, RVDashboardDataSource dataSource)
     {
         IRVDataSourceCredential userCredential = null;
-        if (dataSource is RVS3DataSource)
+        if (dataSource is RVAthenaDataSource)
         {
             userCredential = new RVAmazonWebServicesCredentials("key", "secret");
         }
@@ -216,7 +221,7 @@ public class AuthenticationProvider: IRVAuthenticationProvider
 
 ```javascript
 const authenticationProvider = async (userContext, dataSource) => {
-    if (dataSource instanceof reveal.RVS3DataSource) {
+    if (dataSource instanceof reveal.RVAthenaDataSource) {
         return new reveal.RVAmazonWebServicesCredentials("key", "secret");
     }
     return null;
@@ -228,7 +233,7 @@ const authenticationProvider = async (userContext, dataSource) => {
 
 ```ts
 const authenticationProvider = async (userContext:IRVUserContext | null, dataSource: RVDashboardDataSource) => {
-    if (dataSource instanceof RVS3DataSource) {
+    if (dataSource instanceof RVAthenaDataSource) {
         return new RVAmazonWebServicesCredentials("key", "secret");
     }
     return null;

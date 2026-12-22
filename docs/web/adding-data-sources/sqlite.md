@@ -267,7 +267,7 @@ revealView.onDataSourcesRequested = (callback) => {
 
     // Create a data source item
     const sqliteDSI = new RVSQLiteDataSourceItem(sqliteDS);
-    sqliteDSI.id = "sqlite_dsi";
+    sqliteDSI.id = "sqlite_customers";
     sqliteDSI.title = "My SQLite Datasource Item";
     sqliteDSI.subtitle = "SQLite";
 
