@@ -55,12 +55,6 @@ revealView.onDataSourcesRequested = (callback) => {
 };
 ```
 
-:::info Java
-
-If you use the Java data source provider shown in [On the Server](#on-the-server), set the item's `id` to `MySqlServerDataSourceItem`, the ID that the Java provider checks. The client code in **Step 1** of [On the Server](#on-the-server) already uses this ID.
-
-:::
-
 When the application runs, create a new Visualization and you will see the newly created MS SQL Server data source item listed in the "Select a Data Source" dialog.
 
 ![](images/ms-sql-server-data-source-item.jpg)
