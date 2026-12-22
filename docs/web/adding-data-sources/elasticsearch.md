@@ -24,9 +24,12 @@ For ASP.NET applications, you need to install a separate NuGet package to enable
 dotnet add package Reveal.Sdk.Data.Elasticsearch
 ```
 
-Then register the Elasticsearch provider in your application:
+Then register the Elasticsearch provider in `Program.cs`: add `using Reveal.Sdk.Data;`, and change the `AddReveal()` call that you added in [Installing the Server SDK](../install-server-sdk.md) to the following:
 
-```csharp
+```csharp title="Program.cs"
+using Reveal.Sdk;
+using Reveal.Sdk.Data;
+
 builder.Services.AddControllers().AddReveal( builder =>
 {
     builder.DataSources.RegisterElasticsearch();
@@ -35,6 +38,11 @@ builder.Services.AddControllers().AddReveal( builder =>
 
   </TabItem>
   <TabItem value="node" label="Node.js">
+
+For Node.js applications, the Elasticsearch data source is already included in the main Reveal SDK package. No additional installation is required beyond the standard Reveal SDK setup.
+
+  </TabItem>
+  <TabItem value="node-ts" label="Node.js - TS">
 
 For Node.js applications, the Elasticsearch data source is already included in the main Reveal SDK package. No additional installation is required beyond the standard Reveal SDK setup.
 
@@ -59,6 +67,10 @@ The following examples configure two alternative data source items. The provider
   <TabItem value="aspnet" label="ASP.NET" default>
 
 ```csharp
+using Reveal.Sdk;
+using Reveal.Sdk.Data;
+using Reveal.Sdk.Data.Elasticsearch;
+
 // Create a data source provider
 public class DataSourceProvider : IRVDataSourceProvider
 {
@@ -257,6 +269,10 @@ Authentication for Elasticsearch is handled on the server side using username an
   <TabItem value="aspnet" label="ASP.NET" default>
 
 ```csharp
+using Reveal.Sdk;
+using Reveal.Sdk.Data;
+using Reveal.Sdk.Data.Elasticsearch;
+
 public class AuthenticationProvider: IRVAuthenticationProvider
 {
     public Task<IRVDataSourceCredential> ResolveCredentialsAsync(IRVUserContext userContext, RVDashboardDataSource dataSource)
@@ -317,10 +333,71 @@ public class AuthenticationProvider implements IRVAuthenticationProvider {
 
 ### Registering the Providers
 
-In Java, register the data source provider and the authentication provider with `RevealServerBuilder`. The Reveal server calls them only after they are registered. Pass the server that `RevealServerBuilder` builds to `RevealEngineServlet`, as shown in [Installing the Server SDK](../install-server-sdk.md).
+Register the data source provider and the authentication provider. The Reveal server calls them only after they are registered.
 
 <Tabs groupId="code" queryString>
+  <TabItem value="aspnet" label="ASP.NET" default>
+
+In `Program.cs`, add these lines to the `AddReveal` callback from [Installation](#installation), after `RegisterElasticsearch()`. Don't add a second `AddReveal` call.
+
+```csharp title="Program.cs"
+// Inside the AddReveal callback, after builder.DataSources.RegisterElasticsearch();
+builder.AddDataSourceProvider<DataSourceProvider>();
+builder.AddAuthenticationProvider<AuthenticationProvider>();
+```
+
+  </TabItem>
+  <TabItem value="node" label="Node.js">
+
+In `main.js`, replace the `app.use('/', reveal());` line that you added in [Installing the Server SDK](../install-server-sdk.md) with the following code, placed after the provider functions. Don't mount a second Reveal middleware on the same path.
+
+```js title="main.js"
+const revealOptions = {
+    authenticationProvider: authenticationProvider,
+    dataSourceProvider: dataSourceProvider,
+    dataSourceItemProvider: dataSourceItemProvider
+};
+
+app.use('/', reveal(revealOptions));
+```
+
+  </TabItem>
+  <TabItem value="node-ts" label="Node.js - TS">
+
+In `main.ts`, import `reveal` and the types that the examples on this page use, in place of `require('reveal-sdk-node')` from [Installing the Server SDK](../install-server-sdk.md). Then replace the `app.use('/', reveal());` line with the following code, placed after the provider functions. Don't mount a second Reveal middleware on the same path.
+
+:::note
+
+`reveal-sdk-node` is a CommonJS package, so this code requires a project that compiles to CommonJS. Don't set `"type": "module"` in `package.json`. In `tsconfig.json`, set `"module": "commonjs"`, `"esModuleInterop": true` and `"verbatimModuleSyntax": false`. The file that `npx tsc --init` creates turns `verbatimModuleSyntax` on.
+
+:::
+
+```ts title="main.ts"
+import reveal, {
+    IRVUserContext,
+    RevealOptions,
+    RVDashboardDataSource,
+    RVDataSourceItem,
+    RVElasticsearchDataSource,
+    RVElasticsearchDataSourceItem,
+    RVUsernamePasswordDataSourceCredential
+} from 'reveal-sdk-node';
+
+// ...the provider functions from the previous steps...
+
+const revealOptions: RevealOptions = {
+    authenticationProvider: authenticationProvider,
+    dataSourceProvider: dataSourceProvider,
+    dataSourceItemProvider: dataSourceItemProvider
+};
+
+app.use('/', reveal(revealOptions));
+```
+
+  </TabItem>
   <TabItem value="java" label="Java">
+
+In Java, register the providers with `RevealServerBuilder`. Pass the server that `RevealServerBuilder` builds to `RevealEngineServlet`, as shown in [Installing the Server SDK](../install-server-sdk.md).
 
 ```java
 new RevealServerBuilder()

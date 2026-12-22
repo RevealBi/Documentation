@@ -24,9 +24,12 @@ ASP.NET アプリケーションの場合、Elasticsearch サポートを有効�
 dotnet add package Reveal.Sdk.Data.Elasticsearch
 ```
 
-次に、アプリケーションに Elasticsearch プロバイダーを登録します。
+次に、`Program.cs` で Elasticsearch プロバイダーを登録します。`using Reveal.Sdk.Data;` を追加し、「[Server SDK のインストール](../install-server-sdk.md)」で追加した `AddReveal()` 呼び出しを次のように変更します。
 
-```csharp
+```csharp title="Program.cs"
+using Reveal.Sdk;
+using Reveal.Sdk.Data;
+
 builder.Services.AddControllers().AddReveal( builder =>
 {
     builder.DataSources.RegisterElasticsearch();
@@ -35,6 +38,11 @@ builder.Services.AddControllers().AddReveal( builder =>
 
   </TabItem>
   <TabItem value="node" label="Node.js">
+
+Node.js アプリケーションの場合、Elasticsearch データ ソースはメインの Reveal SDK パッケージにすでに含まれています。標準の Reveal SDK セットアップ以外に追加のインストールは必要ありません。
+
+  </TabItem>
+  <TabItem value="node-ts" label="Node.js - TS">
 
 Node.js アプリケーションの場合、Elasticsearch データ ソースはメインの Reveal SDK パッケージにすでに含まれています。標準の Reveal SDK セットアップ以外に追加のインストールは必要ありません。
 
@@ -59,6 +67,10 @@ Elasticsearch のすべての接続プロパティは、データ ソース プ�
   <TabItem value="aspnet" label="ASP.NET" default>
 
 ```csharp
+using Reveal.Sdk;
+using Reveal.Sdk.Data;
+using Reveal.Sdk.Data.Elasticsearch;
+
 // データ ソース プロバイダーを作成する
 public class DataSourceProvider : IRVDataSourceProvider
 {
@@ -257,6 +269,10 @@ Elasticsearch の認証は、ユーザー名とパスワードの資格情報を
   <TabItem value="aspnet" label="ASP.NET" default>
 
 ```csharp
+using Reveal.Sdk;
+using Reveal.Sdk.Data;
+using Reveal.Sdk.Data.Elasticsearch;
+
 public class AuthenticationProvider: IRVAuthenticationProvider
 {
     public Task<IRVDataSourceCredential> ResolveCredentialsAsync(IRVUserContext userContext, RVDashboardDataSource dataSource)
@@ -317,10 +333,71 @@ public class AuthenticationProvider implements IRVAuthenticationProvider {
 
 ### プロバイダーの登録
 
-Java では、データ ソース プロバイダーと認証プロバイダーを `RevealServerBuilder` に登録します。Reveal サーバーは、登録されたプロバイダーのみを呼び出します。「[Server SDK のインストール](../install-server-sdk.md)」に示すように、`RevealServerBuilder` で構築したサーバーを `RevealEngineServlet` に渡します。
+データ ソース プロバイダーと認証プロバイダーを登録します。Reveal サーバーは、登録されたプロバイダーのみを呼び出します。
 
 <Tabs groupId="code" queryString>
+  <TabItem value="aspnet" label="ASP.NET" default>
+
+`Program.cs` で、「[インストール](#インストール)」の `AddReveal` コールバック内の `RegisterElasticsearch()` の後に、次の行を追加します。2 つ目の `AddReveal` 呼び出しは追加しないでください。
+
+```csharp title="Program.cs"
+// Inside the AddReveal callback, after builder.DataSources.RegisterElasticsearch();
+builder.AddDataSourceProvider<DataSourceProvider>();
+builder.AddAuthenticationProvider<AuthenticationProvider>();
+```
+
+  </TabItem>
+  <TabItem value="node" label="Node.js">
+
+`main.js` で、「[Server SDK のインストール](../install-server-sdk.md)」で追加した `app.use('/', reveal());` 行を、プロバイダー関数の後に配置した次のコードに置き換えます。同じパスに Reveal ミドルウェアを 2 つマウントしないでください。
+
+```js title="main.js"
+const revealOptions = {
+    authenticationProvider: authenticationProvider,
+    dataSourceProvider: dataSourceProvider,
+    dataSourceItemProvider: dataSourceItemProvider
+};
+
+app.use('/', reveal(revealOptions));
+```
+
+  </TabItem>
+  <TabItem value="node-ts" label="Node.js - TS">
+
+`main.ts` で、「[Server SDK のインストール](../install-server-sdk.md)」の `require('reveal-sdk-node')` の代わりに、`reveal` とこのページの例で使用する型をインポートします。次に、`app.use('/', reveal());` 行を、プロバイダー関数の後に配置した次のコードに置き換えます。同じパスに Reveal ミドルウェアを 2 つマウントしないでください。
+
+:::note
+
+`reveal-sdk-node` は CommonJS パッケージのため、このコードには CommonJS にコンパイルするプロジェクトが必要です。`package.json` に `"type": "module"` を設定しないでください。`tsconfig.json` では、`"module": "commonjs"`、`"esModuleInterop": true`、`"verbatimModuleSyntax": false` を設定します。`npx tsc --init` で作成されるファイルでは、`verbatimModuleSyntax` が有効になっています。
+
+:::
+
+```ts title="main.ts"
+import reveal, {
+    IRVUserContext,
+    RevealOptions,
+    RVDashboardDataSource,
+    RVDataSourceItem,
+    RVElasticsearchDataSource,
+    RVElasticsearchDataSourceItem,
+    RVUsernamePasswordDataSourceCredential
+} from 'reveal-sdk-node';
+
+// ...the provider functions from the previous steps...
+
+const revealOptions: RevealOptions = {
+    authenticationProvider: authenticationProvider,
+    dataSourceProvider: dataSourceProvider,
+    dataSourceItemProvider: dataSourceItemProvider
+};
+
+app.use('/', reveal(revealOptions));
+```
+
+  </TabItem>
   <TabItem value="java" label="Java">
+
+Java では、プロバイダーを `RevealServerBuilder` に登録します。「[Server SDK のインストール](../install-server-sdk.md)」に示すように、`RevealServerBuilder` で構築したサーバーを `RevealEngineServlet` に渡します。
 
 ```java
 new RevealServerBuilder()
@@ -360,7 +437,7 @@ revealView.onDataSourcesRequested = (callback) => {
 };
 ```
 
-アプリケーションを実行すると、新しい表示形式を作成すると、新しく作成された Elasticsearch データ ソースが [データ ソースの選択] ダイアログに表示されます。
+アプリケーションが実行されたら、新しい表示形式を作成すると、新しく作成された Elasticsearch データ ソースが [データ ソースの選択] ダイアログに表示されます。
 
 ### データ ソース項目の作成
 
@@ -391,7 +468,7 @@ revealView.onDataSourcesRequested = (callback) => {
 };
 ```
 
-アプリケーションを実行すると、新しい表示形式を作成すると、新しく作成された Elasticsearch データ ソース項目が [データ ソースの選択] ダイアログに表示されます。
+アプリケーションが実行されたら、新しい表示形式を作成すると、新しく作成された Elasticsearch データ ソース項目が [データ ソースの選択] ダイアログに表示されます。
 
 ## その他のリソース
 
