@@ -218,7 +218,7 @@ public class DataSourceProvider implements IRVDataSourceProvider {
 
 ### 認証
 
-ClickHouse の認証は、ユーザー名とパスワードの資格情報を使用してサーバー側で処理されます。一般的な認証の詳細については、[認証](../authentication.md) トピックを参照してください。
+ClickHouse の認証は、ユーザー名とパスワードの資格情報を使用してサーバー側で処理されます。一般的な認証の詳細については、[認証](../authentication.md#ユーザー名パスワード認証) トピックを参照してください。
 
 <Tabs groupId="code" queryString>
   <TabItem value="aspnet" label="ASP.NET" default>

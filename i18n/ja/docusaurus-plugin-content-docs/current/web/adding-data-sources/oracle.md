@@ -34,16 +34,18 @@ revealView.onDataSourcesRequested = (callback) => {
     oracleSIDDataSource.id = "MyOracleSIDDataSource";
     oracleSIDDataSource.title = "My Oracle SID";
     oracleSIDDataSource.host = "your-host";
-    oracleSIDDataSource.port = "your-port";
+    oracleSIDDataSource.port = 1521;
     oracleSIDDataSource.database = "your-database";
+    oracleSIDDataSource.sID = "your-sid";
 
     //if you are using Service Name
     const oracleServiceDataSource = new RVOracleServiceDataSource();
     oracleServiceDataSource.id = "MyOracleServiceDataSource";
     oracleServiceDataSource.title = "My Oracle Service";
     oracleServiceDataSource.host = "your-host";
-    oracleServiceDataSource.port = "your-port";
+    oracleServiceDataSource.port = 1521;
     oracleServiceDataSource.database = "your-database";
+    oracleServiceDataSource.service = "your-service-name";
 
     callback(new RevealDataSources([oracleSIDDataSource, oracleServiceDataSource], [], true));
 };
@@ -62,16 +64,18 @@ revealView.onDataSourcesRequested = (callback) => {
     oracleSIDDataSource.id = "MyOracleSIDDataSource";
     oracleSIDDataSource.title = "My Oracle SID";
     oracleSIDDataSource.host = "your-host";
-    oracleSIDDataSource.port = "your-port";
+    oracleSIDDataSource.port = 1521;
     oracleSIDDataSource.database = "your-database";
+    oracleSIDDataSource.sID = "your-sid";
 
     //if you are using Service Name
     const oracleServiceDataSource = new RVOracleServiceDataSource();
     oracleServiceDataSource.id = "MyOracleServiceDataSource";
     oracleServiceDataSource.title = "My Oracle Service";
     oracleServiceDataSource.host = "your-host";
-    oracleServiceDataSource.port = "your-port";
+    oracleServiceDataSource.port = 1521;
     oracleServiceDataSource.database = "your-database";
+    oracleServiceDataSource.service = "your-service-name";
 
     const oracleSIDDataSourceItem = new RVOracleDataSourceItem(oracleSIDDataSource);
     oracleSIDDataSourceItem.id = "MyOracleSIDDataSourceItem";

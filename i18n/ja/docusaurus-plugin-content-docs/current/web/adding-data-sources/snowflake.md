@@ -184,7 +184,7 @@ const dataSourceProvider = async (userContext: IRVUserContext | null, dataSource
   </TabItem>
 </Tabs>
 
-:::danger Important
+:::danger 重要
 `ChangeDataSourceAsync` メソッドでデータ ソースに加えた変更は、`ChangeDataSourceItemAsync` メソッドには引き継がれません。両方のメソッドでデータ ソースのプロパティを更新する**必要があります**。上記の例に示すように、`ChangeDataSourceItemAsync` メソッド内で、データ ソース項目の基になるデータ ソースをパラメーターとして渡して `ChangeDataSourceAsync` メソッドを呼び出すことをお勧めします。
 :::
 
