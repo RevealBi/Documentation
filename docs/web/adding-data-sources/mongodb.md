@@ -153,7 +153,7 @@ public class DataSourceProvider : IRVDataSourceProvider
     {
         if (dataSource is RVMongoDBDataSource mongoDatasource)
         {
-            mongoDatasource.ConnectionString = "mongodb+srv://cluster0.ta2xrrt.mongodb.net/";
+            mongoDatasource.ConnectionString = "mongodb+srv://cluster.example.com/";
             mongoDatasource.Database = "test";
         }
         return Task.FromResult(dataSource);
@@ -182,7 +182,7 @@ const dataSourceItemProvider = async (userContext, dataSourceItem) => {
 
 const dataSourceProvider = async (userContext, dataSource) => {
 	if (dataSource instanceof reveal.RVMongoDBDataSource) {
-		dataSource.connectionString = "mongodb+srv://cluster0.ta2xrrt.mongodb.net/";
+		dataSource.connectionString = "mongodb+srv://cluster.example.com/";
 		dataSource.database = "test";
 	}
 	return dataSource;
@@ -210,7 +210,7 @@ const dataSourceItemProvider = async (userContext: IRVUserContext | null, dataSo
 
 const dataSourceProvider = async (userContext: IRVUserContext | null, dataSource: RVDashboardDataSource) => {
 	if (dataSource instanceof RVMongoDBDataSource) {
-		dataSource.connectionString = "mongodb+srv://cluster0.ta2xrrt.mongodb.net/";
+		dataSource.connectionString = "mongodb+srv://cluster.example.com/";
 		dataSource.database = "test";
 	}
 	return dataSource;
@@ -244,7 +244,7 @@ public class DataSourceProvider implements IRVDataSourceProvider {
     @Override
     public RVDashboardDataSource changeDataSource(IRVUserContext userContext, RVDashboardDataSource dataSource) {
         if (dataSource instanceof RVMongoDBDataSource mongoDataSource) {
-            mongoDataSource.setConnectionString("mongodb+srv://cluster0.ta2xrrt.mongodb.net/");
+            mongoDataSource.setConnectionString("mongodb+srv://cluster.example.com/");
             mongoDataSource.setDatabase("test");
         }
         return dataSource;
@@ -368,6 +368,12 @@ app.use('/', reveal(revealOptions));
   <TabItem value="node-ts" label="Node.js - TS">
 
 In `main.ts`, import `reveal` and the types that the examples on this page use, in place of `require('reveal-sdk-node')` from [Installing the Server SDK](../install-server-sdk.md). Then replace the `app.use('/', reveal());` line with the following code, placed after the provider functions. Don't mount a second Reveal middleware on the same path.
+
+:::note
+
+`reveal-sdk-node` is a CommonJS package, so this code requires a project that compiles to CommonJS. Don't set `"type": "module"` in `package.json`. In `tsconfig.json`, set `"module": "commonjs"`, `"esModuleInterop": true` and `"verbatimModuleSyntax": false`. The file that `npx tsc --init` creates turns `verbatimModuleSyntax` on.
+
+:::
 
 ```ts title="main.ts"
 import reveal, {

@@ -366,6 +366,12 @@ app.use('/', reveal(revealOptions));
 
 In `main.ts`, import `reveal` and the types that the examples on this page use, in place of `require('reveal-sdk-node')` from [Installing the Server SDK](../install-server-sdk.md). Then replace the `app.use('/', reveal());` line with the following code, placed after the provider functions. Don't mount a second Reveal middleware on the same path.
 
+:::note
+
+`reveal-sdk-node` is a CommonJS package, so this code requires a project that compiles to CommonJS. Don't set `"type": "module"` in `package.json`. In `tsconfig.json`, set `"module": "commonjs"`, `"esModuleInterop": true` and `"verbatimModuleSyntax": false`. The file that `npx tsc --init` creates turns `verbatimModuleSyntax` on.
+
+:::
+
 ```ts title="main.ts"
 import reveal, {
     IRVUserContext,

@@ -153,7 +153,7 @@ public class DataSourceProvider : IRVDataSourceProvider
     {
         if (dataSource is RVMongoDBDataSource mongoDatasource)
         {
-            mongoDatasource.ConnectionString = "mongodb+srv://cluster0.ta2xrrt.mongodb.net/";
+            mongoDatasource.ConnectionString = "mongodb+srv://cluster.example.com/";
             mongoDatasource.Database = "test";
         }
         return Task.FromResult(dataSource);
@@ -182,7 +182,7 @@ const dataSourceItemProvider = async (userContext, dataSourceItem) => {
 
 const dataSourceProvider = async (userContext, dataSource) => {
 	if (dataSource instanceof reveal.RVMongoDBDataSource) {
-		dataSource.connectionString = "mongodb+srv://cluster0.ta2xrrt.mongodb.net/";
+		dataSource.connectionString = "mongodb+srv://cluster.example.com/";
 		dataSource.database = "test";
 	}
 	return dataSource;
@@ -210,7 +210,7 @@ const dataSourceItemProvider = async (userContext: IRVUserContext | null, dataSo
 
 const dataSourceProvider = async (userContext: IRVUserContext | null, dataSource: RVDashboardDataSource) => {
 	if (dataSource instanceof RVMongoDBDataSource) {
-		dataSource.connectionString = "mongodb+srv://cluster0.ta2xrrt.mongodb.net/";
+		dataSource.connectionString = "mongodb+srv://cluster.example.com/";
 		dataSource.database = "test";
 	}
 	return dataSource;
@@ -244,7 +244,7 @@ public class DataSourceProvider implements IRVDataSourceProvider {
     @Override
     public RVDashboardDataSource changeDataSource(IRVUserContext userContext, RVDashboardDataSource dataSource) {
         if (dataSource instanceof RVMongoDBDataSource mongoDataSource) {
-            mongoDataSource.setConnectionString("mongodb+srv://cluster0.ta2xrrt.mongodb.net/");
+            mongoDataSource.setConnectionString("mongodb+srv://cluster.example.com/");
             mongoDataSource.setDatabase("test");
         }
         return dataSource;
@@ -368,6 +368,12 @@ app.use('/', reveal(revealOptions));
   <TabItem value="node-ts" label="Node.js - TS">
 
 `main.ts` で、「[Server SDK のインストール](../install-server-sdk.md)」の `require('reveal-sdk-node')` の代わりに、`reveal` とこのページの例で使用する型をインポートします。次に、`app.use('/', reveal());` 行を、プロバイダー関数の後に配置した次のコードに置き換えます。同じパスに Reveal ミドルウェアを 2 つマウントしないでください。
+
+:::note
+
+`reveal-sdk-node` は CommonJS パッケージのため、このコードには CommonJS にコンパイルするプロジェクトが必要です。`package.json` に `"type": "module"` を設定しないでください。`tsconfig.json` では、`"module": "commonjs"`、`"esModuleInterop": true`、`"verbatimModuleSyntax": false` を設定します。`npx tsc --init` で作成されるファイルでは、`verbatimModuleSyntax` が有効になっています。
+
+:::
 
 ```ts title="main.ts"
 import reveal, {
