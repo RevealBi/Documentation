@@ -48,7 +48,7 @@ revealView.onDataSourcesRequested = (callback) => {
     sqlDataSource.title = "My SQL Server";
 
     var sqlServerDsi = new RVSqlServerDataSourceItem(sqlDataSource);
-    sqlServerDsi.id = "MySqlServerDatasourceItem";
+    sqlServerDsi.id = "MySqlServerDataSourceItem";
     sqlServerDsi.title = "My SQL Server Item";  
 
     callback(new RevealDataSources([sqlDataSource], [sqlServerDsi], false));
@@ -91,23 +91,28 @@ revealView.onDataSourcesRequested = (callback) => {
   <TabItem value="aspnet" label="ASP.NET" default>
 
 ```cs
+using System.Threading.Tasks;
+using Reveal.Sdk;
+using Reveal.Sdk.Data;
+using Reveal.Sdk.Data.Microsoft.SqlServer;
+
 public class DataSourceProvider : IRVDataSourceProvider
 {
-    public Task<RVDataSourceItem> ChangeDataSourceItemAsync(IRVUserContext userContext, string dashboardId, RVDataSourceItem dataSourceItem)
+    public async Task<RVDataSourceItem> ChangeDataSourceItemAsync(IRVUserContext userContext, string dashboardId, RVDataSourceItem dataSourceItem)
     {
         if (dataSourceItem is RVSqlServerDataSourceItem sqlServerDsi)
         {
             //required: update underlying data source
-            ChangeDataSourceAsync(userContext, sqlServerDsi.DataSource);
+            await ChangeDataSourceAsync(userContext, sqlServerDsi.DataSource);
 
             //only change the table if we have selected our data source item
-            if (sqlServerDsi.Id == "MySqlServerDatasourceItem")
+            if (sqlServerDsi.Id == "MySqlServerDataSourceItem")
             {
                 //set the table/view
                 sqlServerDsi.Table = "Orders";
             }
         }
-        return Task.FromResult(dataSourceItem);
+        return dataSourceItem;
     }
 
     public Task<RVDashboardDataSource> ChangeDataSourceAsync(IRVUserContext userContext, RVDashboardDataSource dataSource)
@@ -164,10 +169,10 @@ const dataSourceItemProvider = async (userContext, dataSourceItem) => {
 	if (dataSourceItem instanceof reveal.RVSqlServerDataSourceItem) {
 
 		//required: update underlying data source
-		dataSourceProvider(userContext, dataSourceItem.dataSource);
+		await dataSourceProvider(userContext, dataSourceItem.dataSource);
 
 		//only change the table if we have selected our data source item
-		if (dataSourceItem.id === "MySqlServerDatasourceItem") {
+		if (dataSourceItem.id === "MySqlServerDataSourceItem") {
 			dataSourceItem.table = "Orders";
 		}		
 	}
@@ -193,10 +198,10 @@ const dataSourceItemProvider = async (userContext: IRVUserContext | null, dataSo
 	if (dataSourceItem instanceof RVSqlServerDataSourceItem) {
 
 		//required: update underlying data source
-		dataSourceProvider(userContext, dataSourceItem.dataSource);
+		await dataSourceProvider(userContext, dataSourceItem.dataSource);
 
 		//only change the table if we have selected our data source item
-		if (dataSourceItem.id === "MySqlServerDatasourceItem") {
+		if (dataSourceItem.id === "MySqlServerDataSourceItem") {
 			dataSourceItem.table = "Orders";
 		}		
 	}

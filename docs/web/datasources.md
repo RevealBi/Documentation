@@ -50,17 +50,13 @@ The Java SDK doesn't require a separate package or a registration step for each 
 
   <TabItem value="node" label="Node.js">    
 
-```js
-Coming Soon...
-```
+The Node.js SDK doesn't require a separate package or a registration step for each data source. The data sources available in Node.js are included in the `reveal-sdk-node` package, which you add to your project as described in [Installing the Server SDK](install-server-sdk.md#nodejs). Providers that your application implements, such as a data source provider, must still be passed in the options of the `reveal` middleware, as shown in [Creating Data Sources on the Server](#creating-data-sources-on-the-server). To learn which data sources are supported in Node.js, refer to the [Supported Data Sources](#supported-data-sources) section.
 
   </TabItem>
 
   <TabItem value="node-ts" label="Node.js - TS">    
 
-```ts
-Coming Soon...
-```
+The Node.js SDK doesn't require a separate package or a registration step for each data source. The data sources available in Node.js are included in the `reveal-sdk-node` package, which you add to your project as described in [Installing the Server SDK](install-server-sdk.md#nodejs). Providers that your application implements, such as a data source provider, must still be passed in the options of the `reveal` middleware, as shown in [Creating Data Sources on the Server](#creating-data-sources-on-the-server). To learn which data sources are supported in Node.js, refer to the [Supported Data Sources](#supported-data-sources) section.
 
   </TabItem>
 
@@ -140,23 +136,28 @@ A data source provider can be created with two steps:
   <TabItem value="aspnet" label="ASP.NET" default>
 
 ```cs
+using System.Threading.Tasks;
+using Reveal.Sdk;
+using Reveal.Sdk.Data;
+using Reveal.Sdk.Data.Microsoft.SqlServer;
+
 public class DataSourceProvider : IRVDataSourceProvider
 {
-    public Task<RVDataSourceItem> ChangeDataSourceItemAsync(IRVUserContext userContext, string dashboardId, RVDataSourceItem dataSourceItem)
+    public async Task<RVDataSourceItem> ChangeDataSourceItemAsync(IRVUserContext userContext, string dashboardId, RVDataSourceItem dataSourceItem)
     {
         if (dataSourceItem is RVSqlServerDataSourceItem sqlServerDsi)
         {
             //required: update underlying data source
-            ChangeDataSourceAsync(userContext, sqlServerDsi.DataSource);
+            await ChangeDataSourceAsync(userContext, sqlServerDsi.DataSource);
 
             //only change the table if we have selected our data source item
-            if (sqlServerDsi.Id == "MySqlServerDatasourceItem")
+            if (sqlServerDsi.Id == "MySqlServerDataSourceItem")
             {
                 //set the table/view
                 sqlServerDsi.Table = "Orders";
             }
         }
-        return Task.FromResult(dataSourceItem);
+        return dataSourceItem;
     }
 
     public Task<RVDashboardDataSource> ChangeDataSourceAsync(IRVUserContext userContext, RVDashboardDataSource dataSource)
@@ -213,10 +214,10 @@ const dataSourceItemProvider = async (userContext, dataSourceItem) => {
 	if (dataSourceItem instanceof reveal.RVSqlServerDataSourceItem) {
 
 		//required: update underlying data source
-		dataSourceProvider(userContext, dataSourceItem.dataSource);
+		await dataSourceProvider(userContext, dataSourceItem.dataSource);
 
 		//only change the table if we have selected our data source item
-		if (dataSourceItem.id === "MySqlServerDatasourceItem") {
+		if (dataSourceItem.id === "MySqlServerDataSourceItem") {
 			dataSourceItem.table = "Orders";
 		}		
 	}
@@ -242,10 +243,10 @@ const dataSourceItemProvider = async (userContext: IRVUserContext | null, dataSo
 	if (dataSourceItem instanceof RVSqlServerDataSourceItem) {
 
 		//required: update underlying data source
-		dataSourceProvider(userContext, dataSourceItem.dataSource);
+		await dataSourceProvider(userContext, dataSourceItem.dataSource);
 
 		//only change the table if we have selected our data source item
-		if (dataSourceItem.id === "MySqlServerDatasourceItem") {
+		if (dataSourceItem.id === "MySqlServerDataSourceItem") {
 			dataSourceItem.table = "Orders";
 		}		
 	}
@@ -266,7 +267,7 @@ const dataSourceProvider = async (userContext: IRVUserContext | null, dataSource
 
 </Tabs>
 
-**Step 2** - Register the data source provider with the Reveal SDK.
+**Step 2** - Register the data source provider with the Reveal SDK. In ASP.NET, add the `AddDataSourceProvider` line to the `AddReveal` callback that registers the data source in [Installing Data Sources](#installing-data-sources); don't add a second `AddReveal` call.
 
 <Tabs groupId="code" queryString>
   <TabItem value="aspnet" label="ASP.NET" default>
