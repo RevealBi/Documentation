@@ -17,21 +17,44 @@ In-memory data sources require Java SDK 2.3.0 or later.
 
 :::
 
+:::info Node.js
+
+In-memory data sources require Node.js SDK 2.3.0 or later.
+
+:::
+
 There are three primary steps to add an application's in-memory data as a data source item in the Reveal SDK.
 
-**Step 1** - In the server application, create a class that implements `IRVDataProvider`. This class will provide the actual in-memory data to be returned to the Reveal SDK. You'll want to check the dataset ID of the `RVInMemoryDataSourceItem` (`DatasetId` in ASP.NET, `getDatasetId()` in Java) to know what data to return.
+**Step 1** - In the server application, create a class that implements `IRVDataProvider`. This class will provide the actual in-memory data to be returned to the Reveal SDK. You'll want to check the dataset ID of the `RVInMemoryDataSourceItem` (`DatasetId` in ASP.NET, `datasetId` in Node.js, `getDatasetId()` in Java) to know what data to return.
 
 <Tabs groupId="code" queryString>
   <TabItem value="aspnet" label="ASP.NET" default>
 
 ```cs
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Reveal.Sdk;
+using Reveal.Sdk.Data;
+
+public class ProductSales
+{
+    public string Product { get; set; } = string.Empty;
+    public double Sales { get; set; }
+}
+
 public class MyInMemoryDataProvider: IRVDataProvider
 {
     public Task<IRVInMemoryData> GetData(IRVUserContext userContext, RVInMemoryDataSourceItem dataSourceItem)
     {
         if (dataSourceItem.DatasetId == "MyDataSetId")
         {
-            return Task.FromResult<IRVInMemoryData>(new RVInMemoryData(your-data));
+            var data = new List<ProductSales>
+            {
+                new ProductSales { Product = "Laptop", Sales = 1200.5 },
+                new ProductSales { Product = "Monitor", Sales = 340.0 }
+            };
+            return Task.FromResult<IRVInMemoryData>(new RVInMemoryData<ProductSales>(data));
         }
         else
         {
@@ -41,7 +64,82 @@ public class MyInMemoryDataProvider: IRVDataProvider
 }
 ```
 
-The `GetData` method returns a `Task<IRVInMemoryData>`. This means that any in-memory data you want to use must be wrapped by the `RVInMemoryData` object.  Simply create a new instance of the `RVInMemoryData` object and pass your in-memory data as a parameter to the object constructor.
+The `GetData` method returns a `Task<IRVInMemoryData>`. This example wraps its rows in `RVInMemoryData<ProductSales>`. `RVInMemoryData<T>` is the recommended implementation of `IRVInMemoryData` for most cases: pass your in-memory data, an `IEnumerable<T>`, to its constructor, where `T` is the class that represents a row. The columns are created from the public properties of `T` that have a supported type, such as `string`, `int`, `double` or `DateTime`.
+
+  </TabItem>
+
+  <TabItem value="node" label="Node.js">
+
+In Node.js, the data provider is an async function instead of a class. In `main.js`, add it after the `var reveal = require('reveal-sdk-node');` line from [Installing the Server SDK](../install-server-sdk.md).
+
+```js title="main.js"
+const dataProvider = async (userContext, dataSourceItem) => {
+    if (dataSourceItem.datasetId === "MyDataSetId") {
+        return {
+            schema: [
+                { name: "Product", label: "Product", type: reveal.RVSchemaColumnType.Text },
+                { name: "Sales", label: "Sales", type: reveal.RVSchemaColumnType.Number }
+            ],
+            data: [
+                ["Laptop", 1200.5],
+                ["Monitor", 340.0]
+            ]
+        };
+    }
+    throw new Error("Invalid datasetId");
+};
+```
+
+The function returns an object that describes your data with two properties:
+
+- `schema` lists one object for each field, with the field name, the label shown in Reveal and the type, an `RVSchemaColumnType` value such as `Text` or `Number`.
+- `data` contains the rows. Each row lists its values in the same order as the schema columns: numbers for `Number` columns and strings for `Text` columns.
+
+Throw an error for a dataset ID that the function doesn't handle. If the function returns `null`, the request also fails, with a generic "No data provided" error.
+
+  </TabItem>
+  <TabItem value="node-ts" label="Node.js - TS">
+
+In Node.js, the data provider is an async function instead of a class. In `main.ts`, import `reveal` and the types that the examples on this page use, in place of `require('reveal-sdk-node')` from [Installing the Server SDK](../install-server-sdk.md), and add the function.
+
+:::note
+
+`reveal-sdk-node` is a CommonJS package, so this code requires a project that compiles to CommonJS. Don't set `"type": "module"` in `package.json`. In `tsconfig.json`, set `"module": "commonjs"`, `"esModuleInterop": true` and `"verbatimModuleSyntax": false`. The file that `npx tsc --init` creates turns `verbatimModuleSyntax` on.
+
+:::
+
+```ts title="main.ts"
+import reveal, {
+    IRVInMemoryData,
+    IRVUserContext,
+    RevealOptions,
+    RVInMemoryDataSourceItem,
+    RVSchemaColumnType
+} from 'reveal-sdk-node';
+
+const dataProvider = async (userContext: IRVUserContext | null, dataSourceItem: RVInMemoryDataSourceItem): Promise<IRVInMemoryData> => {
+    if (dataSourceItem.datasetId === "MyDataSetId") {
+        return {
+            schema: [
+                { name: "Product", label: "Product", type: RVSchemaColumnType.Text },
+                { name: "Sales", label: "Sales", type: RVSchemaColumnType.Number }
+            ],
+            data: [
+                ["Laptop", 1200.5],
+                ["Monitor", 340.0]
+            ]
+        };
+    }
+    throw new Error("Invalid datasetId");
+};
+```
+
+The function returns an object that describes your data with two properties:
+
+- `schema` lists one object for each field, with the field name, the label shown in Reveal and the type, an `RVSchemaColumnType` value such as `Text` or `Number`.
+- `data` contains the rows. Each row lists its values in the same order as the schema columns: numbers for `Number` columns and strings for `Text` columns.
+
+Throw an error for a dataset ID that the function doesn't handle. If the function returns `null`, the request also fails, with a generic "No data provided" error.
 
   </TabItem>
 
@@ -106,6 +204,33 @@ builder.Services.AddControllers().AddReveal( builder =>
 
   </TabItem>
 
+  <TabItem value="node" label="Node.js">
+
+In `main.js`, replace the `app.use('/', reveal());` line that you added in [Installing the Server SDK](../install-server-sdk.md) with the following code, placed after the `dataProvider` function. Don't mount a second Reveal middleware on the same path.
+
+```js title="main.js"
+const revealOptions = {
+    dataProvider: dataProvider
+};
+
+app.use('/', reveal(revealOptions));
+```
+
+  </TabItem>
+  <TabItem value="node-ts" label="Node.js - TS">
+
+In `main.ts`, replace the `app.use('/', reveal());` line that you added in [Installing the Server SDK](../install-server-sdk.md) with the following code, placed after the `dataProvider` function. Don't mount a second Reveal middleware on the same path.
+
+```ts title="main.ts"
+const revealOptions: RevealOptions = {
+    dataProvider: dataProvider
+};
+
+app.use('/', reveal(revealOptions));
+```
+
+  </TabItem>
+
   <TabItem value="java" label="Java">
 
 Pass the provider to `RevealServerBuilder.setDataProvider` in the `RevealServerBuilder` you use to create `RevealEngineServlet`, and import `io.revealbi.core.RevealServerBuilder`.
@@ -149,6 +274,14 @@ Calling the `RevealSdkSettings.setBaseUrl` is required when the server is runnin
 :::
 
 ## Example: Implement In-Memory Data Source
+
+:::info Node.js
+
+This example uses an ASP.NET server. In Node.js, the client code is the same, and the `dataProvider` function from **Step 1** returns the sales data when the client requests the `SalesRecords` dataset ID. Add a branch for that ID before the `throw` statement, and register the function as shown in **Step 2**.
+
+`RVInMemoryData<Sale>` creates one column for each public property of `Sale`, so declare the same seven columns in `schema`: `Number` for `AmountOfSale`, `NumberOfUnits` and `UnitPrice`, `Text` for `City`, `ProductName` and `SalesPerson`, and `DateTime` for `Date`, with JavaScript `Date` values. Return one row for each sale, with the values in schema order.
+
+:::
 
 :::info Java
 
@@ -253,7 +386,7 @@ Next, we need to generate some data that will be used to build our Reveal Dashbo
 ```cs
 public class SalesDataGenerator
 {
-    private static string[] _products = new string[4] { "Apple", "Grape", "Orage", "Banana" };
+    private static string[] _products = new string[4] { "Apple", "Grape", "Orange", "Banana" };
     private static string[] _sellerNames = new string[8] { "Ellen Adams", "Lisa Andrews", "William Fox", "Walter Harp", "Jessica Oxley", "Misty Shock", "Chris Meyer", "Jay Calvin" };
     private static string[] _cities = new string[6] { "Tokyo", "Shanghai", "Beijing", "Singapore", "New York", "Seoul" };
     private static readonly Random Random = new Random();
@@ -379,7 +512,7 @@ builder.Services.AddControllers().AddReveal( builder =>
 });
 ```
 
-Now you may be asking, "Where does the `DataSetId` value come from?". This happens in the next step when we create the data source item.
+Now you may be asking, "Where does the `DatasetId` value come from?". This happens in the next step when we create the data source item.
 
 ### Handle the onDataSourcesRequested Event
 
