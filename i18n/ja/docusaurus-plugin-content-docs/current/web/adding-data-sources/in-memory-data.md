@@ -17,21 +17,44 @@ Reveal SDK を使用すると、実行時に生成されたデータを使用し
 
 :::
 
+:::info Node.js
+
+インメモリ データ ソースを使用するには、Node.js SDK 2.3.0 以降が必要です。
+
+:::
+
 アプリケーションのインメモリ データを Reveal SDK のデータ ソース項目として追加するには、主に 3 つの手順があります。
 
-**手順 1** - サーバー アプリケーションで、`IRVDataProvider` を実装するクラスを作成します。このクラスは、Reveal SDK に返される実際のインメモリ データを提供します。`RVInMemoryDataSourceItem` のデータセット ID (ASP.NET では `DatasetId`、Java では `getDatasetId()`) をチェックして、返すデータを確認する必要があります。
+**手順 1** - サーバー アプリケーションで、`IRVDataProvider` を実装するクラスを作成します。このクラスは、Reveal SDK に返される実際のインメモリ データを提供します。`RVInMemoryDataSourceItem` のデータセット ID (ASP.NET では `DatasetId`、Node.js では `datasetId`、Java では `getDatasetId()`) をチェックして、返すデータを確認する必要があります。
 
 <Tabs groupId="code" queryString>
   <TabItem value="aspnet" label="ASP.NET" default>
 
 ```cs
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Reveal.Sdk;
+using Reveal.Sdk.Data;
+
+public class ProductSales
+{
+    public string Product { get; set; } = string.Empty;
+    public double Sales { get; set; }
+}
+
 public class MyInMemoryDataProvider: IRVDataProvider
 {
     public Task<IRVInMemoryData> GetData(IRVUserContext userContext, RVInMemoryDataSourceItem dataSourceItem)
     {
         if (dataSourceItem.DatasetId == "MyDataSetId")
         {
-            return Task.FromResult<IRVInMemoryData>(new RVInMemoryData(your-data));
+            var data = new List<ProductSales>
+            {
+                new ProductSales { Product = "Laptop", Sales = 1200.5 },
+                new ProductSales { Product = "Monitor", Sales = 340.0 }
+            };
+            return Task.FromResult<IRVInMemoryData>(new RVInMemoryData<ProductSales>(data));
         }
         else
         {
@@ -41,7 +64,82 @@ public class MyInMemoryDataProvider: IRVDataProvider
 }
 ```
 
-`GetData` メソッドは、`Task<IRVInMemoryData>` を返します。つまり、使用するインメモリ データはすべて `RVInMemoryData` オブジェクトでラップする必要があります。インメモリ データをコンストラクター引数に指定して `RVInMemoryData` オブジェクトの新しいインスタンスを作成するだけです。
+`GetData` メソッドは、`Task<IRVInMemoryData>` を返します。この例では、行を `RVInMemoryData<ProductSales>` でラップします。`RVInMemoryData<T>` は、ほとんどの場合に推奨される `IRVInMemoryData` の実装です。`T` は行を表すクラスで、インメモリ データ (`IEnumerable<T>`) をコンストラクターに渡します。列は、`T` の public プロパティのうち、`string`、`int`、`double`、`DateTime` などサポートされている型のものから作成されます。
+
+  </TabItem>
+
+  <TabItem value="node" label="Node.js">
+
+Node.js では、データ プロバイダーはクラスではなく非同期関数です。`main.js` で、「[Server SDK のインストール](../install-server-sdk.md)」の `var reveal = require('reveal-sdk-node');` 行の後に、この関数を追加します。
+
+```js title="main.js"
+const dataProvider = async (userContext, dataSourceItem) => {
+    if (dataSourceItem.datasetId === "MyDataSetId") {
+        return {
+            schema: [
+                { name: "Product", label: "Product", type: reveal.RVSchemaColumnType.Text },
+                { name: "Sales", label: "Sales", type: reveal.RVSchemaColumnType.Number }
+            ],
+            data: [
+                ["Laptop", 1200.5],
+                ["Monitor", 340.0]
+            ]
+        };
+    }
+    throw new Error("Invalid datasetId");
+};
+```
+
+この関数は、次の 2 つのプロパティでデータを表すオブジェクトを返します。
+
+- `schema` には、フィールドごとに 1 つのオブジェクトを指定します。各オブジェクトには、フィールド名、Reveal に表示されるラベル、および型 (`Text` や `Number` などの `RVSchemaColumnType` 値) を指定します。
+- `data` には行を指定します。各行には、スキーマ列と同じ順序で値を指定します。`Number` 列には数値、`Text` 列には文字列を使用します。
+
+関数が処理しないデータセット ID に対しては、エラーをスローします。関数が `null` を返した場合も要求は失敗し、汎用的な "No data provided" エラーになります。
+
+  </TabItem>
+  <TabItem value="node-ts" label="Node.js - TS">
+
+Node.js では、データ プロバイダーはクラスではなく非同期関数です。`main.ts` で、「[Server SDK のインストール](../install-server-sdk.md)」の `require('reveal-sdk-node')` の代わりに、`reveal` とこのページの例で使用する型をインポートし、この関数を追加します。
+
+:::note
+
+`reveal-sdk-node` は CommonJS パッケージのため、このコードには CommonJS にコンパイルするプロジェクトが必要です。`package.json` に `"type": "module"` を設定しないでください。`tsconfig.json` では、`"module": "commonjs"`、`"esModuleInterop": true`、`"verbatimModuleSyntax": false` を設定します。`npx tsc --init` で作成されるファイルでは、`verbatimModuleSyntax` が有効になっています。
+
+:::
+
+```ts title="main.ts"
+import reveal, {
+    IRVInMemoryData,
+    IRVUserContext,
+    RevealOptions,
+    RVInMemoryDataSourceItem,
+    RVSchemaColumnType
+} from 'reveal-sdk-node';
+
+const dataProvider = async (userContext: IRVUserContext | null, dataSourceItem: RVInMemoryDataSourceItem): Promise<IRVInMemoryData> => {
+    if (dataSourceItem.datasetId === "MyDataSetId") {
+        return {
+            schema: [
+                { name: "Product", label: "Product", type: RVSchemaColumnType.Text },
+                { name: "Sales", label: "Sales", type: RVSchemaColumnType.Number }
+            ],
+            data: [
+                ["Laptop", 1200.5],
+                ["Monitor", 340.0]
+            ]
+        };
+    }
+    throw new Error("Invalid datasetId");
+};
+```
+
+この関数は、次の 2 つのプロパティでデータを表すオブジェクトを返します。
+
+- `schema` には、フィールドごとに 1 つのオブジェクトを指定します。各オブジェクトには、フィールド名、Reveal に表示されるラベル、および型 (`Text` や `Number` などの `RVSchemaColumnType` 値) を指定します。
+- `data` には行を指定します。各行には、スキーマ列と同じ順序で値を指定します。`Number` 列には数値、`Text` 列には文字列を使用します。
+
+関数が処理しないデータセット ID に対しては、エラーをスローします。関数が `null` を返した場合も要求は失敗し、汎用的な "No data provided" エラーになります。
 
   </TabItem>
 
@@ -106,6 +204,33 @@ builder.Services.AddControllers().AddReveal( builder =>
 
   </TabItem>
 
+  <TabItem value="node" label="Node.js">
+
+`main.js` で、「[Server SDK のインストール](../install-server-sdk.md)」で追加した `app.use('/', reveal());` 行を、`dataProvider` 関数の後に配置した次のコードに置き換えます。同じパスに Reveal ミドルウェアを 2 つマウントしないでください。
+
+```js title="main.js"
+const revealOptions = {
+    dataProvider: dataProvider
+};
+
+app.use('/', reveal(revealOptions));
+```
+
+  </TabItem>
+  <TabItem value="node-ts" label="Node.js - TS">
+
+`main.ts` で、「[Server SDK のインストール](../install-server-sdk.md)」で追加した `app.use('/', reveal());` 行を、`dataProvider` 関数の後に配置した次のコードに置き換えます。同じパスに Reveal ミドルウェアを 2 つマウントしないでください。
+
+```ts title="main.ts"
+const revealOptions: RevealOptions = {
+    dataProvider: dataProvider
+};
+
+app.use('/', reveal(revealOptions));
+```
+
+  </TabItem>
+
   <TabItem value="java" label="Java">
 
 `RevealEngineServlet` の作成に使用する `RevealServerBuilder` で、`RevealServerBuilder.setDataProvider` にプロバイダーを渡し、`io.revealbi.core.RevealServerBuilder` をインポートします。
@@ -149,6 +274,14 @@ revealView.onDataSourcesRequested = (callback) => {
 :::
 
 ## 例: インメモリ データ ソースの実装
+
+:::info Node.js
+
+この例では ASP.NET サーバーを使用しています。Node.js でもクライアント コードは同じで、クライアントが `SalesRecords` データセット ID を要求したときに、**手順 1** の `dataProvider` 関数が売上データを返します。`throw` ステートメントの前にこの ID の分岐を追加し、関数を**手順 2** のように登録します。
+
+`RVInMemoryData<Sale>` は `Sale` の public プロパティごとに 1 つの列を作成するため、`schema` でも同じ 7 つの列を宣言します。`AmountOfSale`、`NumberOfUnits`、`UnitPrice` は `Number`、`City`、`ProductName`、`SalesPerson` は `Text`、`Date` は `DateTime` で、値には JavaScript の `Date` を使用します。売上ごとに 1 行を返し、値はスキーマの順序で並べます。
+
+:::
 
 :::info Java
 
@@ -253,7 +386,7 @@ public class Sale
 ```cs
 public class SalesDataGenerator
 {
-    private static string[] _products = new string[4] { "Apple", "Grape", "Orage", "Banana" };
+    private static string[] _products = new string[4] { "Apple", "Grape", "Orange", "Banana" };
     private static string[] _sellerNames = new string[8] { "Ellen Adams", "Lisa Andrews", "William Fox", "Walter Harp", "Jessica Oxley", "Misty Shock", "Chris Meyer", "Jay Calvin" };
     private static string[] _cities = new string[6] { "Tokyo", "Shanghai", "Beijing", "Singapore", "New York", "Seoul" };
     private static readonly Random Random = new Random();
@@ -379,7 +512,7 @@ builder.Services.AddControllers().AddReveal( builder =>
 });
 ```
 
-ここで、`DataSetId` 値について疑問に思われるかもしれません。これは、次の手順でデータ ソース項目を作成するときに発生します。
+ここで、`DatasetId` 値について疑問に思われるかもしれません。これは、次の手順でデータ ソース項目を作成するときに発生します。
 
 ### onDataSourcesRequested イベントの処理
 
