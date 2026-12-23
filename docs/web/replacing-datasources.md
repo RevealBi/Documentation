@@ -9,22 +9,26 @@ The Reveal SDK utilizes the data source provider to give you, the developer, an 
 
 A data source provider can be created with two steps:
 
-***Step 1** - Create the data source provider.
+**Step 1** - Create the data source provider.
 
 <Tabs groupId="code" queryString>
   <TabItem value="aspnet" label="ASP.NET" default>
 
 ```cs
+using System.Threading.Tasks;
+using Reveal.Sdk;
+using Reveal.Sdk.Data;
+
 public class DataSourceProvider : IRVDataSourceProvider
 {
     public Task<RVDataSourceItem> ChangeDataSourceItemAsync(IRVUserContext userContext, string dashboardId, RVDataSourceItem dataSourceItem)
     {
-      throw new NotImplementedException();
+        return Task.FromResult<RVDataSourceItem>(null);
     }
 
     public Task<RVDashboardDataSource> ChangeDataSourceAsync(IRVUserContext userContext, RVDashboardDataSource dataSource)
     {
-      throw new NotImplementedException();
+        return Task.FromResult<RVDashboardDataSource>(null);
     }
 }
 ```
@@ -48,21 +52,54 @@ public class DataSourceProvider implements IRVDataSourceProvider {
 
   </TabItem>
 
-  <TabItem value="node" label="Node.js">    
+  <TabItem value="node" label="Node.js">
 
-```ts
+In Node.js, the data source provider is two async functions instead of a class. In `main.js`, add them after the `var reveal = require('reveal-sdk-node');` line from [Installing the Server SDK](install-server-sdk.md).
+
+```js title="main.js"
+const dataSourceProvider = async (userContext, dataSource) => {
+    return null;
+};
+
+const dataSourceItemProvider = async (userContext, dataSourceItem) => {
+    return null;
+};
+```
+
+  </TabItem>
+
+  <TabItem value="node-ts" label="Node.js - TS">
+
+In Node.js, the data source provider is two async functions instead of a class. In `main.ts`, import `reveal` and the types that the examples on this page use, in place of `require('reveal-sdk-node')` from [Installing the Server SDK](install-server-sdk.md), and add the functions.
+
+:::note
+
+`reveal-sdk-node` is a CommonJS package, so this code requires a project that compiles to CommonJS. Don't set `"type": "module"` in `package.json`. In `tsconfig.json`, set `"module": "commonjs"`, `"esModuleInterop": true` and `"verbatimModuleSyntax": false`. The file that `npx tsc --init` creates turns `verbatimModuleSyntax` on.
+
+:::
+
+```ts title="main.ts"
+import reveal, {
+    IRVUserContext,
+    RevealOptions,
+    RVDashboardDataSource,
+    RVDataSourceItem
+} from 'reveal-sdk-node';
+
 const dataSourceProvider = async (userContext: IRVUserContext | null, dataSource: RVDashboardDataSource) => {
-	return null;
-}
+    return null;
+};
 
 const dataSourceItemProvider = async (userContext: IRVUserContext | null, dataSourceItem: RVDataSourceItem) => {
-	return null;
-}
+    return null;
+};
 ```
 
   </TabItem>
 
 </Tabs>
+
+Return `null` to keep the original data source or data source item, as these examples do. If several items in a request share a data source, change that data source in the same way for all of them: Reveal reads them all from one data source, including the items for which you return `null`.
 
 **Step 2** - Register the data source provider with the Reveal SDK.
 
@@ -88,13 +125,31 @@ new RevealServerBuilder()
 
   </TabItem>
 
-  <TabItem value="node" label="Node.js">    
+  <TabItem value="node" label="Node.js">
 
-```ts
+In `main.js`, replace the `app.use('/', reveal());` line that you added in [Installing the Server SDK](install-server-sdk.md) with the following code, placed after the two functions. Don't mount a second Reveal middleware on the same path.
+
+```js title="main.js"
+const revealOptions = {
+    dataSourceProvider: dataSourceProvider,
+    dataSourceItemProvider: dataSourceItemProvider
+};
+
+app.use('/', reveal(revealOptions));
+```
+
+  </TabItem>
+
+  <TabItem value="node-ts" label="Node.js - TS">
+
+In `main.ts`, replace the `app.use('/', reveal());` line that you added in [Installing the Server SDK](install-server-sdk.md) with the following code, placed after the two functions. Don't mount a second Reveal middleware on the same path.
+
+```ts title="main.ts"
 const revealOptions: RevealOptions = {
-	dataSourceProvider: dataSourceProvider,
-	dataSourceItemProvider: dataSourceItemProvider,
-}
+    dataSourceProvider: dataSourceProvider,
+    dataSourceItemProvider: dataSourceItemProvider
+};
+
 app.use('/', reveal(revealOptions));
 ```
 

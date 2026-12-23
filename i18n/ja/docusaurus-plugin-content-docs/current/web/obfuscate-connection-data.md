@@ -9,6 +9,11 @@
 このクラスは、MS SQL Server 情報をエンコードされた値で実際に置換します。
 
 ```cs
+    using System.Threading.Tasks;
+    using Reveal.Sdk;
+    using Reveal.Sdk.Data;
+    using Reveal.Sdk.Data.Microsoft.SqlServer;
+
     internal class SampleEncoder : IRVObjectEncoder
     {
         public Task<RVDashboardDataSource> Encode(IRVUserContext userContext, RVDashboardDataSource dataSource)
@@ -60,7 +65,7 @@
             }
             else if (name == "real_table_name_2")
             {
-                name = "Table_2"   
+                name = "Table_2";
             } 
             // else etc.
             return name;
@@ -111,8 +116,8 @@
 			.AddSettings(settings =>
             {
                 settings.LocalFileStoragePath = "Data";
-                settings.DataCachePath = cacheFilePath;
-                settings.CachePath = cacheFilePath;
+                settings.DataCachePath = "your-data-cache-path";
+                settings.CachePath = "your-cache-path";
             });
         });
 ```
@@ -120,6 +125,11 @@
 **手順 3** - ASP.NET Web API サーバー アプリケーションで、`IRVDataSourceProvider` を実装するクラスを作成します。このクラスは、データベース/REST 設定の実際の置換を実行します。このクラスの `ChangeDataSourceItemAsync` メソッドは、表示形式がデータを取得するために使用する `RVDataSourceItem` を返します。`ChangeDataSourceItemAsync` メソッドで引数として提供される `RVDataSourceItem` 項目を変更することにより、データを取得するサーバーまたはテーブルを変更できます。各 `RVDataSource` を `RVSqlServerDataSource` としてキャストし、すべての `RVDataSourceItem` を `RVSqlServerDataSourceItem` としてキャストし、そのプロパティを次のように変更することにより、ダッシュボード内のすべての MS SQL Server データ ソース項目の MS SQL Server ホスト、データベース、ID、およびテーブル名を変更できます。
 
 ```cs
+    using System.Threading.Tasks;
+    using Reveal.Sdk;
+    using Reveal.Sdk.Data;
+    using Reveal.Sdk.Data.Microsoft.SqlServer;
+
     internal class LocalSamplesDataSourceProvider : IRVDataSourceProvider
     {
         public Task<RVDashboardDataSource> ChangeDataSourceAsync(IRVUserContext userContext, RVDashboardDataSource dataSource)
@@ -169,7 +179,7 @@
             }
             else if (name == "Table_2")
             {
-                name = "real_table_name_2"
+                name = "real_table_name_2";
             } 
             // else etc.
 
@@ -217,12 +227,12 @@
         builder
         // Registers LocalSamplesDataSourceProvider, which in step 3 decodes the previously encoded values.
         .AddDataSourceProvider<LocalSamplesDataSourceProvider>()
-        .AddObjectEncoder<SamplesDataSource>()
+        .AddObjectEncoder<SampleEncoder>()
 		.AddSettings(settings =>
             {
                 settings.LocalFileStoragePath = "Data";
-                settings.DataCachePath = cacheFilePath;
-                settings.CachePath = cacheFilePath;
+                settings.DataCachePath = "your-data-cache-path";
+                settings.CachePath = "your-cache-path";
             });
     });
 ```
