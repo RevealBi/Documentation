@@ -129,6 +129,8 @@ A Next.js application that imports `reveal-sdk` or `reveal-sdk-wrappers-react` f
 ReferenceError: window is not defined
 ```
 
+In the App Router, a page that is rendered on each request, for example with `force-dynamic`, passes the build but returns HTTP 500 in production.
+
 With `next dev`, the page returns HTTP 500. In the App Router, the dashboard can still appear in the browser, so you may first notice the error in the production build. In the Pages Router, the dashboard does not appear.
 
 ### Cause and Context
