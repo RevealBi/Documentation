@@ -34,3 +34,7 @@ export default App;
 ```
 
 With these steps, you've successfully integrated the Reveal SDK Web Component Wrappers into your React application. You can now leverage Reveal's powerful data visualization capabilities to enhance your projects. Explore more components and features to create a rich and interactive user experience.
+
+:::caution Next.js applications
+In a Next.js application, load the component that imports `reveal-sdk-wrappers-react` only in the browser. See [Next.js Fails with "window is not defined"](../known-issues.md#nextjs-window-is-not-defined).
+:::

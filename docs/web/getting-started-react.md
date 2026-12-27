@@ -32,6 +32,10 @@ If you are adding Reveal SDK to an existing React application, you can skip this
 Existing Create React App 5 applications using `react-scripts@5.0.1` may experience production-build issues. Create React App has been deprecated by the React team; Vite, as shown in this guide, is recommended for new applications and migrations where practical. See [Create React App 5 Production Builds](known-issues.md#create-react-app-5-production-builds) for guidance.
 :::
 
+:::caution Next.js applications
+Next.js also runs React components on the server, where Reveal SDK cannot be imported. Load the component that uses Reveal SDK only in the browser. See [Next.js Fails with "window is not defined"](known-issues.md#nextjs-window-is-not-defined).
+:::
+
 ## Step 2 - Install the Reveal SDK Client
 
 Install the `reveal-sdk` package.

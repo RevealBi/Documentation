@@ -119,6 +119,110 @@ Create React App does not expose its Webpack configuration, so this requires an 
    import * as Reveal from "reveal-sdk";
    ```
 
+## Next.js Fails with "window is not defined" {#nextjs-window-is-not-defined}
+
+### Issue
+
+A Next.js application that imports `reveal-sdk` or `reveal-sdk-wrappers-react` fails during `next build`:
+
+```
+ReferenceError: window is not defined
+```
+
+With `next dev`, the page returns HTTP 500. In the App Router, the dashboard can still appear in the browser, so you may first notice the error in the production build. In the Pages Router, the dashboard does not appear.
+
+### Cause and Context
+
+Reveal SDK needs browser objects, such as `window`, as soon as it is imported. Next.js also runs React components on the server, where `window` does not exist. In the App Router, the `"use client"` directive does not prevent this.
+
+### Workaround
+
+Load the component that imports Reveal SDK with `next/dynamic` and `ssr: false`.
+
+#### App Router
+
+1. Create the component that uses Reveal SDK.
+
+```tsx title="app/reveal-dashboard.tsx"
+"use client";
+
+import { useEffect, useRef } from "react";
+import { RevealSdkSettings, RevealView, RVDashboard } from "reveal-sdk";
+
+export default function RevealDashboard() {
+    const revealViewElement = useRef<HTMLDivElement>(null);
+    const initialized = useRef(false);
+
+    useEffect(() => {
+        if (!revealViewElement.current || initialized.current) {
+            return;
+        }
+
+        initialized.current = true;
+
+        RevealSdkSettings.setBaseUrl("http://localhost:5111/");
+
+        RVDashboard.loadDashboard("Sales").then(dashboard => {
+            if (!revealViewElement.current) {
+                return;
+            }
+
+            const revealView = new RevealView(revealViewElement.current);
+            revealView.dashboard = dashboard;
+        });
+    }, []);
+
+    return <div ref={revealViewElement} style={{ height: "100vh" }} />;
+}
+```
+
+2. Create a second client component that loads the first one only in the browser. The `ssr: false` option is not allowed in a server component, so this file also needs `"use client"`.
+
+```tsx title="app/reveal-dashboard-loader.tsx"
+"use client";
+
+import dynamic from "next/dynamic";
+
+const RevealDashboard = dynamic(() => import("./reveal-dashboard"), {
+    ssr: false,
+    loading: () => <p>Loading dashboard...</p>,
+});
+
+export default RevealDashboard;
+```
+
+3. Use the loader in your page.
+
+```tsx title="app/page.tsx"
+import RevealDashboard from "./reveal-dashboard-loader";
+
+export default function Page() {
+    return <RevealDashboard />;
+}
+```
+
+#### Pages Router
+
+1. Create the component from step 1 above as `components/reveal-dashboard.tsx`. Do not put it in the `pages` folder, because Next.js turns every file there into a page.
+2. Load it from your page. No separate loader file is needed.
+
+```tsx title="pages/index.tsx"
+import dynamic from "next/dynamic";
+
+const RevealDashboard = dynamic(() => import("../components/reveal-dashboard"), {
+    ssr: false,
+    loading: () => <p>Loading dashboard...</p>,
+});
+
+export default function Page() {
+    return <RevealDashboard />;
+}
+```
+
+#### Both Routers
+
+Import `reveal-sdk` and `reveal-sdk-wrappers-react` only in files that are loaded this way. A normal import in any other component brings the error back.
+
 ## Custom Visualizations Not Supported on Export
 
 ### Issue
