@@ -48,7 +48,7 @@ Reveal has a great variety of predefined maps available for your choropleth visu
 
 *Location names* column in your data set has to match the actual geographic units on the selected map. For example, if you choose the USA map, you need to provide a column in your data set containing state names.
 
-To have your location column recognized by Reveal, provide the locations' full names or official 2- or 3-letter abbreviations. Be consistent with the format you provide and don't mix full names and abbreviations.
+To have your location column recognized by Reveal, provide the locations' full names, [ISO 3166-1 alpha-3](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3) three-letter country codes, or two-letter USPS abbreviations for US states. ISO 3166-1 alpha-2 country codes, such as `US` or `GB`, aren't recognized. Some common country abbreviations, such as `UK` and `UAE`, are also recognized. Be consistent with the format you provide and don't mix full names and abbreviations.
 
 Find more specific information about the Location format and requirements in [How to prepare Your Data for a Choropleth Map](location-data-requirements.md).
 
@@ -100,3 +100,41 @@ Hovering over a shape on the map will highlight it, and a tooltip will appear (s
 :::note
 **Available Maps:** You can drill down into maps only if the map for the subordinate level is available. Find the available maps under *Map* in the *Choropleth Data* section.
 :::
+
+## Self-Hosting Map Files
+
+This section is for developers who embed the Reveal SDK in a web application.
+
+Choropleth and scatter maps download their map files at runtime. By default, the browser requests them from the Infragistics CDN (`dl.infragistics.com`), even when you [host the SDK JavaScript files yourself](../../web/install-client-sdk.md#using-javascript-files). To load maps without that CDN, host the map files too:
+
+1. Download [MapServerFiles.zip](https://dl.revealbi.io/reveal/MapServerFiles/MapServerFiles.zip).
+2. Extract all its files into one folder that your web server serves, for example `assets/maps`. You don't need to edit them.
+3. Before you load a dashboard, set `shapeFilesUrl` to the URL of that folder.
+
+```js
+$.ig.RevealSdkSettings.shapeFilesUrl = "https://example.com/assets/maps/";
+```
+
+:::note
+
+`shapeFilesUrl` must end with a slash. The SDK also requests some map files with repeated slashes, for example `https://example.com/assets/maps//MapData.json`, so your server must accept those URLs. Hosts that treat each URL path as an exact file name, such as Amazon S3, reject those requests unless you add a rule that merges repeated slashes.
+
+:::
+
+Scatter maps that use a tile provider, such as Mapbox or OpenStreetMap, still request the background tiles from that provider.
+
+### Hosting Requirements
+
+- Serve `.shp` and `.dbf` files. Some web servers, such as IIS and the ASP.NET Core static file middleware, don't serve unknown file types by default.
+- If your application uses a Content Security Policy, allow the map files' host in `connect-src`.
+- If the map files are on a different origin than your pages, configure CORS on their host: answer the preflight `OPTIONS` requests, allow the `Cache-Control` request header, and return `Access-Control-Allow-Origin` with every map file.
+- If that host is also your Reveal server (the `setBaseUrl` URL), allow any headers that you add with `setAdditionalHeadersProvider`. If you set `requestWithCredentialsFlag` to `true`, also return `Access-Control-Allow-Credentials: true`, and your application's origin instead of `*`.
+
+### Troubleshooting Blank Maps
+
+If a map stays blank, open the **Network** tab of the browser developer tools, reload the page, and check the map file requests:
+
+- **Requests to `dl.infragistics.com`:** `shapeFilesUrl` wasn't set before the dashboard loaded.
+- **404 for `.shp` or `.dbf` files:** the web server doesn't serve these file types.
+- **404 or 403 for a URL with `//`, or with a missing slash such as `.../mapsMapStrings.en.en.json`:** see the note above.
+- **CORS errors in the console:** the host of the map files doesn't meet the CORS requirements above.
