@@ -75,7 +75,7 @@ app.listen(8080, () => {
 
 ![](images/getting-started-server-node-create-dashboards-folder.jpg)
 
-デフォルトで、Reveal SDK は **dashboards** フォルダーからすべてのダッシュボードを読み込む規則を使用します。この規則を変更でするにはカスタムの `IRVDashboardProvider` を作成します。
+デフォルトで、Reveal SDK は **dashboards** フォルダーからすべてのダッシュボードを読み込む規則を使用します。この規則を変更するには `dashboardProvider` オプションを設定します。
 
 ## 手順 4 - CORS ポリシー (デバッグ) の設定
 

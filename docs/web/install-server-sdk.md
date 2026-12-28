@@ -1,5 +1,7 @@
 ﻿# Installing the Server SDK
 
+Before you install the Server SDK, check the [System Requirements](system-requirements.md).
+
 ## ASP.NET
 
 The steps below describe how to install the Reveal SDK into an existing ASP.NET Core project.
@@ -12,13 +14,17 @@ The steps below describe how to install the Reveal SDK into an existing ASP.NET 
 
 ![](images/getting-started-nuget-packages-install.jpg)
 
-3 - Open and modify the `Program.cs` file to add the namespace `using Reveal.Sdk;`. Then, add the call to `IMcvBuilder.AddReveal()` to the existing `builder.Services.AddControllers()` method as follows:
+Data sources such as Microsoft SQL Server are in separate NuGet packages. To add them, see [Installing Data Sources](datasources.md#installing-data-sources).
+
+3 - Open and modify the `Program.cs` file to add the namespace `using Reveal.Sdk;`. Then, add the call to `IMvcBuilder.AddReveal()` to the existing `builder.Services.AddControllers()` method as follows:
 
 ```cs
 using Reveal.Sdk;
 
 builder.Services.AddControllers().AddReveal();
 ```
+
+The Reveal SDK needs a license key, as described in [Adding a License Key](adding-license-key.md).
 
 4 - Right-click the project and select **Add -> New Folder**. The folder MUST be named **Dashboards** .
 
@@ -40,6 +46,8 @@ The Node.js SDK requires Node.js 22.12 or later. On Node.js 16.13 to 22.11, Yarn
 npm install reveal-sdk-node
 ```
 
+The `reveal-sdk-node` package includes the data sources available in Node.js, so you don't need to install them separately.
+
 2 - Modify the `main.js` file to add Reveal
 
 ```js
@@ -57,11 +65,15 @@ app.listen(8080, () => {
 });
 ```
 
-3 - In Visual Studio Code, click the **New Folder** button in the Explorer and name it **dashboards**. The folder MUST be named **dashboards**
+The Reveal SDK needs a license key, as described in [Adding a License Key](adding-license-key.md).
+
+If you use TypeScript, see [Setting up the Reveal SDK Server with Node.js and TypeScript](getting-started-server-node-typescript.md).
+
+3 - In Visual Studio Code, click the **New Folder** button in the Explorer and name it **dashboards**. The folder MUST be named **dashboards** and created in the working directory of the application.
 
 ![](images/getting-started-server-node-create-dashboards-folder.jpg)
 
-By default, the Reveal SDK uses a convention that will load all dashboards from the **dashboards** folder. You can change this convention by creating a custom `IRVDashboardProvider`.
+By default, the Reveal SDK uses a convention that will load all dashboards from the **dashboards** folder. You can change this convention by setting the `dashboardProvider` option.
 
 ## Java
 

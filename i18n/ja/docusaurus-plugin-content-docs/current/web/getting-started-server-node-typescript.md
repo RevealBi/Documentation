@@ -44,6 +44,12 @@ npm install nodemon ts-node --save-dev
 npx tsc --init --rootDir src --outDir dist
 ```
 
+:::note
+
+`reveal-sdk-node` は CommonJS パッケージのため、このガイドのコードには CommonJS にコンパイルするプロジェクトが必要です。このコマンドで作成される `tsconfig.json` ファイルで、`"module": "commonjs"`、`"esModuleInterop": true`、`"verbatimModuleSyntax": false` を設定します。`package.json` に `"type": "module"` を設定しないでください。
+
+:::
+
 8 - **VS Code** でプロジェクトを開きます。
 
 ```bash
@@ -97,7 +103,7 @@ app.listen(5111, () => {
 
 ![](images/getting-started-server-node-typescript-create-dashboards-folder.jpg)
 
-デフォルトで、Reveal SDK は **dashboards** フォルダーからすべてのダッシュボードを読み込む規則を使用します。この規則を変更でするにはカスタムの `IRVDashboardProvider` を作成します。
+デフォルトで、Reveal SDK は **dashboards** フォルダーからすべてのダッシュボードを読み込む規則を使用します。この規則を変更するには `dashboardProvider` オプションを設定します。
 
 ## 手順 4 - CORS ポリシー (デバッグ) の設定
 

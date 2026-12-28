@@ -96,7 +96,7 @@ app.use('/', reveal(revealOptions));
 
   <TabItem value="node-ts" label="Node.js - TS">    
 
-```js
+```ts
 const revealOptions: RevealOptions = {
 	authenticationProvider: authenticationProvider
 };
@@ -109,7 +109,7 @@ app.use('/', reveal(revealOptions));
 
 ## ユーザー名/パスワード認証
 
-データ ソースがユーザー名とパスワードの使用を要求する場合、`RVUsernamePasswordDataSourceCredential` クラスのインスタンスを返す必要があります。`RVUsernamePasswordDataSourceCredential` クラスは、**ユーザー名**、**パスワード**、およびオプションで**ドメイン**を定義するコンストラクターのオーバーロードを提供します。
+データ ソースがユーザー名とパスワードの使用を要求する場合、`RVUsernamePasswordDataSourceCredential` クラスのインスタンスを返す必要があります。`RVUsernamePasswordDataSourceCredential` クラスは、**ユーザー名**、**パスワード**、およびオプションで**ドメイン**を定義するコンストラクターのオーバーロードを提供します。オプションの**ドメイン** パラメーターは、それをサポートするデータ ソースにのみ適用されます。ClickHouse はユーザー名とパスワードの資格情報をサポートしますが、**ドメイン** パラメーターはサポートしません。
 
 <Tabs groupId="code" queryString>
   <TabItem value="aspnet" label="ASP.NET" default>
@@ -185,15 +185,15 @@ const authenticationProvider = async (userContext:IRVUserContext | null, dataSou
   </TabItem>
 </Tabs>
 
-データ ソースが認証なしで匿名ログインを使用している場合、空のコンストラクターで `RVUsernamePasswordDataSourceCredential` を使用できます。
+データ ソースが認証なしで匿名ログインを使用している場合、`RVIntegratedAuthenticationCredential` クラスを使用できます。
 
 <Tabs groupId="code" queryString>
   <TabItem value="aspnet" label="ASP.NET" default>
 
 ```cs
-if (dataSource is RVSqlServerDataSource)
+if (dataSource is RVRESTDataSource)
 {
-    userCredential = new RVUsernamePasswordDataSourceCredential();
+    userCredential = new RVIntegratedAuthenticationCredential();
 }
 ```
 
@@ -202,8 +202,8 @@ if (dataSource is RVSqlServerDataSource)
   <TabItem value="java" label="Java">
 
 ```java
-if (dataSource instanceof RVSqlServerDataSource) {
-    return new RVUsernamePasswordDataSourceCredential();
+if (dataSource instanceof RVRESTDataSource) {
+    return new RVIntegratedAuthenticationCredential();
 }
 ```
 
@@ -212,8 +212,8 @@ if (dataSource instanceof RVSqlServerDataSource) {
   <TabItem value="node" label="Node.js">    
 
 ```js
-if (dataSource instanceof reveal.RVSqlServerDataSource) {
-    return new reveal.RVUsernamePasswordDataSourceCredential();
+if (dataSource instanceof reveal.RVRESTDataSource) {
+    return new reveal.RVIntegratedAuthenticationCredential();
 }
 ```
 
@@ -222,8 +222,8 @@ if (dataSource instanceof reveal.RVSqlServerDataSource) {
   <TabItem value="node-ts" label="Node.js - TS">    
 
 ```ts
-if (dataSource instanceof RVSqlServerDataSource) {
-    return new RVUsernamePasswordDataSourceCredential();
+if (dataSource instanceof RVRESTDataSource) {
+    return new RVIntegratedAuthenticationCredential();
 }
 ```
 
@@ -237,6 +237,7 @@ if (dataSource instanceof RVSqlServerDataSource) {
 - Microsoft Dynamics CRM (オンプレミスおよびオンライン)
 - Microsoft SQL Server
 - MySQL
+- MariaDB
 - OData サービス
 - Oracle
 - PostgreSQL
@@ -360,7 +361,7 @@ public class AuthenticationProvider : IRVAuthenticationProvider
             return new RVBearerTokenDataSourceCredential(token, "myaccount@mydomain.com");
         }
 
-        return new RVUsernamePasswordDataSourceCredential();
+        return new RVIntegratedAuthenticationCredential();
     }
 
     private static readonly string ClientId = "your-client-id";

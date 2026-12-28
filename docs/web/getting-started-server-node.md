@@ -75,7 +75,7 @@ app.listen(8080, () => {
 
 ![](images/getting-started-server-node-create-dashboards-folder.jpg)
 
-By default, the Reveal SDK uses a convention that will load all dashboards from the **dashboards** folder. You can change this convention by creating a custom `IRVDashboardProvider`.
+By default, the Reveal SDK uses a convention that will load all dashboards from the **dashboards** folder. You can change this convention by setting the `dashboardProvider` option.
 
 ## Step 4 - Setup CORS Policy (Debugging)
 
