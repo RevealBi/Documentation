@@ -23,7 +23,7 @@ revealView.onDataSourcesRequested = (callback) => {
 };
 ```
 
-**手順 2** - `RevealView.onDataSourcesRequested` イベント ハンドラーで、[RVWebResourceDataSource](https://help.revealbi.io/api/javascript/latest/classes/rvwebresourcedatasource.html) オブジェクトの新しいインスタンスを作成します。CSV リソースへのアクセスに認証が必要ない場合は、`URL` プロパティを CSV リソースの URL に設定し、`useAnonymousAuthentication` プロパティを `false` に設定します。オプションで、`RVWebResourceDataSource` オブジェクトをコールバックのデータ ソース コレクションに追加して、RevealView の [データ ソース] ダイアログに表示できます。
+**手順 2** - `RevealView.onDataSourcesRequested` イベント ハンドラーで、[RVWebResourceDataSource](https://help.revealbi.io/api/javascript/latest/classes/rvwebresourcedatasource.html) オブジェクトの新しいインスタンスを作成します。`URL` プロパティを JSON リソースの URL に設定します。JSON リソースへのアクセスに認証が必要ない場合は、`useAnonymousAuthentication` プロパティを `true` に設定します。オプションで、`RVWebResourceDataSource` オブジェクトをコールバックのデータ ソース コレクションに追加して、RevealView の [データ ソース] ダイアログに表示できます。
 
 ```js
 revealView.onDataSourcesRequested = (callback) => {
@@ -50,7 +50,7 @@ revealView.onDataSourcesRequested = (callback) => {
     const webDS = new RVWebResourceDataSource();
     webDS.title = "Web Data Source";
     webDS.subtitle = "Web Data Source Subtitle";
-    webDS.url = "https://raw.githubusercontent.com/fivethirtyeight/data/master/airline-safety/airline-safety.csv";
+    webDS.url = "https://excel2json.io/api/share/6e0f06b3-72d3-4fec-7984-08da43f56bb9";
     webDS.useAnonymousAuthentication = true;
 
     //to skip the "Set up your JSON" dialog and directly use the JSON data
@@ -69,7 +69,7 @@ revealView.onDataSourcesRequested = (callback) => {
 };
 ```
 
-アプリケーションが実行されたら、新しい3可視化を作成すると、[データ ソースの選択] ダイアログに新しく作成された JSON データ ソース項目が表示されます。
+アプリケーションが実行されたら、新しい可視化を作成すると、[データ ソースの選択] ダイアログに新しく作成された JSON データ ソース項目が表示されます。
 
 ![](images/json-data-source-item.jpg)
 
@@ -77,8 +77,13 @@ revealView.onDataSourcesRequested = (callback) => {
 
 JSON では、データは階層的に編成され、多くの場合、オブジェクトに他のオブジェクトまたは配列が含まれる入れ子構造が特徴です。これらの構造をプログラムでナビゲートするには、ネストされたプロパティを指定できます。これは基本的に、目的のデータにつながるキーまたはインデックスのシーケンスです。
 ```js
-const jsonDsItem = new RVJsonDataSourceItem(dsItem);
-jsonDsItem.config = new RevealApi.RVJsonSchemaConfigBuilder()
+const webDS = new RVWebResourceDataSource();
+webDS.url = "https://example.com/data.json"; //replace with the URL of your JSON data, and the fields below with the fields of your data
+webDS.useAnonymousAuthentication = true;
+
+const webDSI = new RVWebResourceDataSourceItem(webDS);
+const jsonDSI = new RVJsonDataSourceItem(webDSI);
+jsonDSI.config = new RVJsonSchemaConfigBuilder()
         .addStringField("fieldA")
         .addNumericField("fieldB")
         .addNumericField("/geo/location/lat")

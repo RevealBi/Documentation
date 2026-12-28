@@ -112,7 +112,7 @@ revealView.onDataSourcesRequested = (callback) => {
 };
 ```
 
-**Step 4** - In the `RevealView.onDataSourcesRequested` event handler, create a new instance of the `RVLocalFileDataSourceItem` object. Set the `Uri` property to the path, including the file name, of the Excel file you want to use as a data source.
+**Step 4** - In the `RevealView.onDataSourcesRequested` event handler, create a new instance of the `RVLocalFileDataSourceItem` object. Set the `uri` property to the path, including the file name, of the Excel file you want to use as a data source.
 
 ```js
 revealView.onDataSourcesRequested = (callback) => {
@@ -125,11 +125,11 @@ revealView.onDataSourcesRequested = (callback) => {
 
 :::caution
 
-You must prefix the Excel file path with `local:/`, because this instructs the Reveal SDK to load files using the `RevealEmbedSettings.LocalFileStoragePath` as the root of the file path. If you have subfolders within the root path, be sure to include these subfolders in the `Uri` property.
+You must prefix the Excel file path with `local:/`, because this instructs the Reveal SDK to load files using the `RevealEmbedSettings.LocalFileStoragePath` as the root of the file path. If you have subfolders within the root path, be sure to include these subfolders in the `uri` property.
 
 For example:
- * Without subfolder - `RVLocalFileDataSourceItem.Uri = "local:/FileName.xlsx"`
- * With subfolder - `RVLocalFileDataSourceItem.Uri = "local:/SubFolder/FileName.xlsx"`
+ * Without subfolder - `localFileItem.uri = "local:/FileName.xlsx"`
+ * With subfolder - `localFileItem.uri = "local:/SubFolder/FileName.xlsx"`
 :::
 
 **Step 5** - Create a new instance of the `RVExcelDataSourceItem` object and pass the `RVLocalFileDataSourceItem` instance you created in the previous step as an argument in the object constructor. Set the `Title` property to a string which describes the data within the Excel file.
@@ -142,7 +142,7 @@ revealView.onDataSourcesRequested = (callback) => {
     localFileItem.uri = "local:/Samples.xlsx";
 
     var excelDataSourceItem  = new RVExcelDataSourceItem(localFileItem);
-    excelDataSourceItem .title = "Local Excel File";
+    excelDataSourceItem.title = "Local Excel File";
 
     callback(new RevealDataSources([], [excelDataSourceItem], true));
 };
