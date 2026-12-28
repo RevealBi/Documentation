@@ -204,12 +204,13 @@ public class UserContextProvider : IRVUserContextProvider
 {
     public IRVUserContext GetUserContext(HttpContext httpContext)
     {
-        //when using standard auth mechanisms, the userId can be obtained using aspnetContext.User.Identity.Name.
-        var userIdentityName = httpContext.User.Identity?.Name;
+        //Reveal can also call this without a request, passing null
+        //when using standard auth mechanisms, the userId can be obtained using httpContext.User.Identity.Name.
+        var userIdentityName = httpContext?.User.Identity?.Name;
         var userId = userIdentityName ?? "guest";
 
         //get the sales-person-id header set on the client, as a string
-        var salesPersonId = httpContext.Request.Headers["x-sales-person-id"].ToString();
+        var salesPersonId = httpContext?.Request.Headers["x-sales-person-id"].ToString() ?? "";
         
         //add the sales-person-id property 
         var props = new Dictionary<string, object> { { "sales-person-id", salesPersonId } };
@@ -225,11 +226,12 @@ public class UserContextProvider : IRVUserContextProvider
 
 ```js title="main.js"
 const userContextProvider = (request) => {
+    //Reveal can also call this without a request, passing null
     //replace this fixed value with the ID of the user that your server has authenticated
     const userId = "guest";
 
     //get the sales-person-id header set on the client, as a string
-    const salesPersonId = String(request.headers["x-sales-person-id"] ?? "");
+    const salesPersonId = String(request?.headers["x-sales-person-id"] ?? "");
 
     //add the sales-person-id property
     const props = new Map([["sales-person-id", salesPersonId]]);
@@ -257,11 +259,12 @@ import reveal, {
 } from 'reveal-sdk-node';
 
 const userContextProvider = (request: IncomingMessage) => {
+    //Reveal can also call this without a request, passing null
     //replace this fixed value with the ID of the user that your server has authenticated
     const userId = "guest";
 
     //get the sales-person-id header set on the client, as a string
-    const salesPersonId = String(request.headers["x-sales-person-id"] ?? "");
+    const salesPersonId = String(request?.headers["x-sales-person-id"] ?? "");
 
     //add the sales-person-id property
     const props = new Map<string, Object>([["sales-person-id", salesPersonId]]);
