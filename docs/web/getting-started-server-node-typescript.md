@@ -44,6 +44,12 @@ npm install nodemon ts-node --save-dev
 npx tsc --init --rootDir src --outDir dist
 ```
 
+:::note
+
+`reveal-sdk-node` is a CommonJS package, so the code in this guide requires a project that compiles to CommonJS. In the `tsconfig.json` file that this command creates, set `"module": "commonjs"`, `"esModuleInterop": true` and `"verbatimModuleSyntax": false`. Don't set `"type": "module"` in `package.json`.
+
+:::
+
 8 - Open the project in **VS Code**
 
 ```bash
@@ -97,7 +103,7 @@ app.listen(5111, () => {
 
 ![](images/getting-started-server-node-typescript-create-dashboards-folder.jpg)
 
-By default, the Reveal SDK uses a convention that will load all dashboards from the **dashboards** folder. You can change this convention by creating a custom `IRVDashboardProvider`.
+By default, the Reveal SDK uses a convention that will load all dashboards from the **dashboards** folder. You can change this convention by setting the `dashboardProvider` option.
 
 ## Step 4 - Setup CORS Policy (Debugging)
 

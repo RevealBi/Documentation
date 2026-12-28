@@ -81,7 +81,7 @@ Reveal SDK expects dashboard files to be stored in a folder named **dashboards**
 mkdir dashboards
 ```
 
-You can store any Reveal dashboards in this folder, and they will be accessible through the server. If you need to change this behavior, you can create a custom `IRVDashboardProvider`.
+You can store any Reveal dashboards in this folder, and they will be accessible through the server. If you need to change this behavior, you can set the `dashboardProvider` option.
 
 ## Step 5 - Run the NestJS Server
 

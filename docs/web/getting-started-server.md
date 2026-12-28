@@ -32,7 +32,7 @@ If you are a trial user, you can install the **Reveal.Sdk.Web.AspNetCore.Trial**
 
 :::
 
-3 - Open and modify the `Program.cs` file to add the namespace `using Reveal.Sdk;`. Then, add the call to `IMcvBuilder.AddReveal()` to the existing `builder.Services.AddControllers()` method as follows:
+3 - Open and modify the `Program.cs` file to add the namespace `using Reveal.Sdk;`. Then, add the call to `IMvcBuilder.AddReveal()` to the existing `builder.Services.AddControllers()` method as follows:
 
 ```cs
 using Reveal.Sdk;

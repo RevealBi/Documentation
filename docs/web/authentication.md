@@ -185,15 +185,15 @@ const authenticationProvider = async (userContext:IRVUserContext | null, dataSou
   </TabItem>
 </Tabs>
 
-If your data source is using an anonymous login, without authentication, you can use the `RVUsernamePasswordDataSourceCredential` with its empty constructor.
+If your data source is using an anonymous login, without authentication, you can use the `RVIntegratedAuthenticationCredential` class.
 
 <Tabs groupId="code" queryString>
   <TabItem value="aspnet" label="ASP.NET" default>
 
 ```cs
-if (dataSource is RVSqlServerDataSource)
+if (dataSource is RVRESTDataSource)
 {
-    userCredential = new RVUsernamePasswordDataSourceCredential();
+    userCredential = new RVIntegratedAuthenticationCredential();
 }
 ```
 
@@ -202,8 +202,8 @@ if (dataSource is RVSqlServerDataSource)
   <TabItem value="java" label="Java">
 
 ```java
-if (dataSource instanceof RVSqlServerDataSource) {
-    return new RVUsernamePasswordDataSourceCredential();
+if (dataSource instanceof RVRESTDataSource) {
+    return new RVIntegratedAuthenticationCredential();
 }
 ```
 
@@ -212,8 +212,8 @@ if (dataSource instanceof RVSqlServerDataSource) {
   <TabItem value="node" label="Node.js">    
 
 ```js
-if (dataSource instanceof reveal.RVSqlServerDataSource) {
-    return new reveal.RVUsernamePasswordDataSourceCredential();
+if (dataSource instanceof reveal.RVRESTDataSource) {
+    return new reveal.RVIntegratedAuthenticationCredential();
 }
 ```
 
@@ -222,8 +222,8 @@ if (dataSource instanceof reveal.RVSqlServerDataSource) {
   <TabItem value="node-ts" label="Node.js - TS">    
 
 ```ts
-if (dataSource instanceof RVSqlServerDataSource) {
-    return new RVUsernamePasswordDataSourceCredential();
+if (dataSource instanceof RVRESTDataSource) {
+    return new RVIntegratedAuthenticationCredential();
 }
 ```
 
@@ -361,7 +361,7 @@ public class AuthenticationProvider : IRVAuthenticationProvider
             return new RVBearerTokenDataSourceCredential(token, "myaccount@mydomain.com");
         }
 
-        return new RVUsernamePasswordDataSourceCredential();
+        return new RVIntegratedAuthenticationCredential();
     }
 
     private static readonly string ClientId = "your-client-id";

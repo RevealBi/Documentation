@@ -1,5 +1,7 @@
 ﻿# Server SDK のインストール
 
+Server SDK をインストールする前に、[システム要件](system-requirements.md)を確認してください。
+
 ## ASP.NET
 
 以下の手順では、Reveal SDK を既存の ASP.NET Core プロジェクトにインストールする方法について説明します。
@@ -12,13 +14,17 @@
 
 ![](images/getting-started-nuget-packages-install.jpg)
 
-3 - `Program.cs` ファイルを開き、`using Reveal.Sdk;` 名前空間を追加します。次に、既存の `builder.Services.AddControllers()` メソッドに `IMcvBuilder.AddReveal()` の呼び出しを追加します。
+Microsoft SQL Server などのデータ ソースは、個別の NuGet パッケージに含まれています。追加する方法については、[データ ソースのインストール](datasources.md#データ-ソースのインストール)を参照してください。
+
+3 - `Program.cs` ファイルを開き、`using Reveal.Sdk;` 名前空間を追加します。次に、既存の `builder.Services.AddControllers()` メソッドに `IMvcBuilder.AddReveal()` の呼び出しを追加します。
 
 ```cs
 using Reveal.Sdk;
 
 builder.Services.AddControllers().AddReveal();
 ```
+
+[ライセンス キーを追加](adding-license-key.md)で説明されているように、Reveal SDK にはライセンス キーが必要です。
 
 4 - プロジェクトを右クリックし、**[追加] -> [新しいフォルダー]** を選択します。フォルダーの名前は **「Dashboards」** にしてください。
 
@@ -40,6 +46,8 @@ Node.js SDK には Node.js 22.12 以降が必要です。Node.js 16.13 から 22
 npm install reveal-sdk-node
 ```
 
+`reveal-sdk-node` パッケージには Node.js で使用できるデータ ソースが含まれているため、個別にインストールする必要はありません。
+
 2 - `main.js` ファイルを変更して Reveal を追加します。
 
 ```js
@@ -57,11 +65,15 @@ app.listen(8080, () => {
 });
 ```
 
+[ライセンス キーを追加](adding-license-key.md)で説明されているように、Reveal SDK にはライセンス キーが必要です。
+
+TypeScript を使用する場合は、[Node.js と TypeScript を使用して Reveal SDK サーバーをセットアップする](getting-started-server-node-typescript.md)を参照してください。
+
 3 - Visual Studio Code で、エクスプローラーの **[新しいフォルダー]** ボタンをクリックし、**dashboards** という名前を付けます。フォルダーは **dashboards** という名前で、アプリケーションの作業ディレクトリに作成する必要があります。
 
 ![](images/getting-started-server-node-create-dashboards-folder.jpg)
 
-デフォルトで、Reveal SDK は **dashboards** フォルダーからすべてのダッシュボードを読み込む規則を使用します。この規則を変更でするにはカスタムの `IRVDashboardProvider` を作成します。
+デフォルトで、Reveal SDK は **dashboards** フォルダーからすべてのダッシュボードを読み込む規則を使用します。この規則を変更するには `dashboardProvider` オプションを設定します。
 
 ## Java
 
