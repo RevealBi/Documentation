@@ -13,6 +13,49 @@ import TabItem from '@theme/TabItem';
 
 :::
 
+## インストール
+
+<Tabs groupId="code" queryString>
+  <TabItem value="aspnet" label="ASP.NET" default>
+
+ASP.NET アプリケーションの場合、Google BigQuery サポートを有効にするには、別の NuGet パッケージをインストールする必要があります。
+
+```bash
+dotnet add package Reveal.Sdk.Data.Google.BigQuery
+```
+
+次に、`Program.cs` で Google BigQuery データ ソースを登録します。`using Reveal.Sdk.Data;` を追加し、「[Server SDK のインストール](../install-server-sdk.md)」で追加した `AddReveal()` 呼び出しを次のように変更します。
+
+```csharp title="Program.cs"
+using Reveal.Sdk;
+using Reveal.Sdk.Data;
+
+builder.Services.AddControllers().AddReveal( builder =>
+{
+    builder.DataSources.RegisterGoogleBigQuery();
+});
+```
+
+  </TabItem>
+  <TabItem value="node" label="Node.js">
+
+Node.js アプリケーションの場合、Google BigQuery データ ソースはメインの Reveal SDK パッケージにすでに含まれています。標準の Reveal SDK セットアップ以外に追加のインストールは必要ありません。
+
+  </TabItem>
+  <TabItem value="node-ts" label="Node.js - TS">
+
+Node.js アプリケーションの場合、Google BigQuery データ ソースはメインの Reveal SDK パッケージにすでに含まれています。標準の Reveal SDK セットアップ以外に追加のインストールは必要ありません。
+
+  </TabItem>
+  <TabItem value="java" label="Java">
+
+Java アプリケーションの場合、Google BigQuery データ ソースはメインの Reveal SDK パッケージにすでに含まれています。標準の Reveal SDK セットアップ以外に追加のインストールは必要ありません。
+
+  </TabItem>
+</Tabs>
+
+## クライアント側
+
 **手順 1** - `RevealView.onDataSourcesRequested` イベントのイベント ハンドラーを追加します。
 
 ```js
@@ -23,7 +66,7 @@ revealView.onDataSourcesRequested = (callback) => {
 };
 ```
 
-**手順 2** - `RevealView.onDataSourcesRequested` イベント ハンドラーで、[RVBigQueryDataSource](https://help.revealbi.io/api/javascript/latest/classes/rvbigquerydatasource.html) オブジェクトの新しいインスタンスを作成します。`Title` プロパティを設定します。`RVBigQueryDataSource` オブジェクトを作成したら、それをデータ ソース項目コレクションに追加します。
+**手順 2** - `RevealView.onDataSourcesRequested` イベント ハンドラーで、[RVBigQueryDataSource](https://help.revealbi.io/api/javascript/latest/classes/rvbigquerydatasource.html) オブジェクトの新しいインスタンスを作成します。`Title` プロパティを設定します。`RVBigQueryDataSource` オブジェクトを作成したら、それをデータ ソース コレクションに追加します。
 
 ```js
 revealView.onDataSourcesRequested = (callback) => {

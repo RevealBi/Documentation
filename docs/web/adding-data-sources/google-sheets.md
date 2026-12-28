@@ -13,6 +13,51 @@ Currently, the Reveal SDK is in the process of decoupling the data sources from 
 
 :::
 
+## Installation
+
+The Reveal SDK downloads the content of a Google Sheet from Google Drive, so the server needs the Google Drive data source. Google Drive authenticates using a `RVBearerTokenDataSourceCredential`. See the [Authentication](../authentication.md#bearer-token-authentication) topic for more information.
+
+<Tabs groupId="code" queryString>
+  <TabItem value="aspnet" label="ASP.NET" default>
+
+For ASP.NET applications, you need to install a separate NuGet package to enable Google Sheets support:
+
+```bash
+dotnet add package Reveal.Sdk.Data.Google.Drive
+```
+
+Then register the Google Drive data source in `Program.cs`: add `using Reveal.Sdk.Data;`, and change the `AddReveal()` call that you added in [Installing the Server SDK](../install-server-sdk.md) to the following:
+
+```csharp title="Program.cs"
+using Reveal.Sdk;
+using Reveal.Sdk.Data;
+
+builder.Services.AddControllers().AddReveal( builder =>
+{
+    builder.DataSources.RegisterGoogleDrive();
+});
+```
+
+  </TabItem>
+  <TabItem value="node" label="Node.js">
+
+For Node.js applications, the Google Drive data source is already included in the main Reveal SDK package. No additional installation is required beyond the standard Reveal SDK setup.
+
+  </TabItem>
+  <TabItem value="node-ts" label="Node.js - TS">
+
+For Node.js applications, the Google Drive data source is already included in the main Reveal SDK package. No additional installation is required beyond the standard Reveal SDK setup.
+
+  </TabItem>
+  <TabItem value="java" label="Java">
+
+For Java applications, the Google Drive data source is already included in the main Reveal SDK package. No additional installation is required beyond the standard Reveal SDK setup.
+
+  </TabItem>
+</Tabs>
+
+## On the Client
+
 **Step 1** - Add an event handler for the `RevealView.onDataSourcesRequested` event.
 
 ```js
@@ -51,7 +96,7 @@ revealView.onDataSourcesRequested = (callback) => {
 
     //indicate the file is a google sheet and set the sheet name
     const googleSheet  = new RVGoogleSheetDataSourceItem(googleDriveDSI);
-    googleDriveDSI.title = "My Google Sheet";
+    googleSheet.title = "My Google Sheet";
     googleSheet.subtitle = "Google Drive";
     googleSheet.sheet = "Sheet1";
 

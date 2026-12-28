@@ -13,6 +13,51 @@ import TabItem from '@theme/TabItem';
 
 :::
 
+## インストール
+
+Reveal SDK は Google スプレッドシートの内容を Google Drive からダウンロードするため、サーバーには Google Drive データ ソースが必要です。Google Drive は `RVBearerTokenDataSourceCredential` を使用して認証します。詳細については、[認証](../authentication.md#ベアラー-トークン認証)トピックを参照してください。
+
+<Tabs groupId="code" queryString>
+  <TabItem value="aspnet" label="ASP.NET" default>
+
+ASP.NET アプリケーションの場合、Google スプレッドシート サポートを有効にするには、別の NuGet パッケージをインストールする必要があります。
+
+```bash
+dotnet add package Reveal.Sdk.Data.Google.Drive
+```
+
+次に、`Program.cs` で Google Drive データ ソースを登録します。`using Reveal.Sdk.Data;` を追加し、「[Server SDK のインストール](../install-server-sdk.md)」で追加した `AddReveal()` 呼び出しを次のように変更します。
+
+```csharp title="Program.cs"
+using Reveal.Sdk;
+using Reveal.Sdk.Data;
+
+builder.Services.AddControllers().AddReveal( builder =>
+{
+    builder.DataSources.RegisterGoogleDrive();
+});
+```
+
+  </TabItem>
+  <TabItem value="node" label="Node.js">
+
+Node.js アプリケーションの場合、Google Drive データ ソースはメインの Reveal SDK パッケージにすでに含まれています。標準の Reveal SDK セットアップ以外に追加のインストールは必要ありません。
+
+  </TabItem>
+  <TabItem value="node-ts" label="Node.js - TS">
+
+Node.js アプリケーションの場合、Google Drive データ ソースはメインの Reveal SDK パッケージにすでに含まれています。標準の Reveal SDK セットアップ以外に追加のインストールは必要ありません。
+
+  </TabItem>
+  <TabItem value="java" label="Java">
+
+Java アプリケーションの場合、Google Drive データ ソースはメインの Reveal SDK パッケージにすでに含まれています。標準の Reveal SDK セットアップ以外に追加のインストールは必要ありません。
+
+  </TabItem>
+</Tabs>
+
+## クライアント側
+
 **手順 1** - `RevealView.onDataSourcesRequested` イベントのイベント ハンドラーを追加します。
 
 ```js
@@ -51,7 +96,7 @@ revealView.onDataSourcesRequested = (callback) => {
 
     //indicate the file is a google sheet and set the sheet name
     const googleSheet  = new RVGoogleSheetDataSourceItem(googleDriveDSI);
-    googleDriveDSI.title = "My Google Sheet";
+    googleSheet.title = "My Google Sheet";
     googleSheet.subtitle = "Google Drive";
     googleSheet.sheet = "Sheet1";
 

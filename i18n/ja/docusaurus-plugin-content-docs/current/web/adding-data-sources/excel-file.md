@@ -112,7 +112,7 @@ revealView.onDataSourcesRequested = (callback) => {
 };
 ```
 
-**手順 4** - `RevealView.onDataSourcesRequested` イベント ハンドラーで、`RVLocalFileDataSourceItem` オブジェクトの新しいインスタンスを作成します。`Uri` プロパティを、データ ソースとして使用する Excel ファイルのパス (ファイル名を含む) に設定します。
+**手順 4** - `RevealView.onDataSourcesRequested` イベント ハンドラーで、`RVLocalFileDataSourceItem` オブジェクトの新しいインスタンスを作成します。`uri` プロパティを、データ ソースとして使用する Excel ファイルのパス (ファイル名を含む) に設定します。
 
 ```js
 revealView.onDataSourcesRequested = (callback) => {
@@ -125,11 +125,11 @@ revealView.onDataSourcesRequested = (callback) => {
 
 :::caution
 
-Excel ファイルパスの前に `local:/` を付ける必要があります。これは、`RevealEmbedSettings.LocalFileStoragePath` をファイル パスのルートとして使用してファイルを読み込むように Reveal SDK に指示するためです。ルート パス内にサブフォルダーがある場合は、これらのサブフォルダーを `Uri` プロパティに含めるようにしてください。
+Excel ファイルパスの前に `local:/` を付ける必要があります。これは、`RevealEmbedSettings.LocalFileStoragePath` をファイル パスのルートとして使用してファイルを読み込むように Reveal SDK に指示するためです。ルート パス内にサブフォルダーがある場合は、これらのサブフォルダーを `uri` プロパティに含めるようにしてください。
 
 例:
-* サブフォルダーなし - `RVLocalFileDataSourceItem.Uri = "local:/FileName.xlsx"`
-* サブフォルダーあり - `RVLocalFileDataSourceItem.Uri = "local:/SubFolder/FileName.xlsx"`
+* サブフォルダーなし - `localFileItem.uri = "local:/FileName.xlsx"`
+* サブフォルダーあり - `localFileItem.uri = "local:/SubFolder/FileName.xlsx"`
 :::
 
 **手順 5** - 前の手順で作成した `RVLocalFileDataSourceItem` インスタンスをコンストラクター引数に指定して、`RVExcelDataSourceItem` オブジェクトの新しいインスタンスを作成し、`Title` プロパティを Excel ファイル内のデータを説明する文字列に設定します。
@@ -142,7 +142,7 @@ revealView.onDataSourcesRequested = (callback) => {
     localFileItem.uri = "local:/Samples.xlsx";
 
     var excelDataSourceItem  = new RVExcelDataSourceItem(localFileItem);
-    excelDataSourceItem .title = "Local Excel File";
+    excelDataSourceItem.title = "Local Excel File";
 
     callback(new RevealDataSources([], [excelDataSourceItem], true));
 };

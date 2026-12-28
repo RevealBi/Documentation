@@ -23,7 +23,7 @@ revealView.onDataSourcesRequested = (callback) => {
 };
 ```
 
-**Step 2** - In the `RevealView.onDataSourcesRequested` event handler, create a new instance of the [RVRESTDataSource](https://help.revealbi.io/api/javascript/latest/classes/rvrestdatasource.html) object. Set the `URL` property to the url of the REST endpoint, and set the `useAnonymousAuthentication` property to false if there is no authentication required to access the REST endpoint. After you have created the `RVRESTDataSource` object, add it to the data sources collection.
+**Step 2** - In the `RevealView.onDataSourcesRequested` event handler, create a new instance of the [RVRESTDataSource](https://help.revealbi.io/api/javascript/latest/classes/rvrestdatasource.html) object. Set the `URL` property to the url of the REST endpoint, and set the `useAnonymousAuthentication` property to `true` if there is no authentication required to access the REST endpoint. After you have created the `RVRESTDataSource` object, add it to the data sources collection.
 
 ```js
 revealView.onDataSourcesRequested = (callback) => {
