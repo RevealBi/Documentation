@@ -74,6 +74,10 @@ Reveal の最も基本的な散布マップは、選択した領域に均一な�
 
 ![A scatter map showing the average age of Population in East Asia zoomed in and using image tiles](images/scatter-map-image-tiles-enabled.png)
 
+:::note
+デフォルトでは、散布マップはマップ ファイルを Infragistics CDN から読み込みます。マップ ファイルを自分でホストする方法については、[マップ ファイルのセルフホスト](choropleth-map.md#self-hosting-map-files)を参照してください。
+:::
+
 
 ## 散布マップの作成
 

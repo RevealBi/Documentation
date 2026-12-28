@@ -109,9 +109,9 @@ ESM ビルドを自分でホストする場合は、コピーしたファイル�
 </script>
 ```
 
-:::note 階級区分図のマップ ファイル
+:::note 階級区分図と散布マップのマップ ファイル
 
-SDK の JavaScript ファイルを自分でホストしている場合でも、階級区分図はマップ ファイルを Infragistics CDN から読み込みます。マップ ファイルもホストする方法については、[マップ ファイルのセルフホスト](../user/chart-types/choropleth-map.md#self-hosting-map-files)を参照してください。
+SDK の JavaScript ファイルを自分でホストしている場合でも、階級区分図と散布マップはマップ ファイルを Infragistics CDN から読み込みます。マップ ファイルもホストする方法については、[マップ ファイルのセルフホスト](../user/chart-types/choropleth-map.md#self-hosting-map-files)を参照してください。
 
 :::
 

@@ -38,9 +38,9 @@ https://dl.revealbi.io/reveal/libs/[var:sdkVersion]/reveal-sdk-distribution-js.z
 <script src="./assets/reveal/infragistics.reveal.js"></script>
 ```
 
-:::note Choropleth map files
+:::note Choropleth and scatter map files
 
-Choropleth maps load their map files from the Infragistics CDN even when you host the SDK JavaScript files yourself. To host the map files too, see [Self-Hosting Map Files](../user/chart-types/choropleth-map.md#self-hosting-map-files).
+Choropleth and scatter maps load their map files from the Infragistics CDN even when you host the SDK JavaScript files yourself. To host the map files too, see [Self-Hosting Map Files](../user/chart-types/choropleth-map.md#self-hosting-map-files).
 
 :::
 

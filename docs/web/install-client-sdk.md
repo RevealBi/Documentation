@@ -109,9 +109,9 @@ If you self-host the ESM build, import it from the path where you copied the fil
 </script>
 ```
 
-:::note Choropleth map files
+:::note Choropleth and scatter map files
 
-Choropleth maps load their map files from the Infragistics CDN even when you host the SDK JavaScript files yourself. To host the map files too, see [Self-Hosting Map Files](../user/chart-types/choropleth-map.md#self-hosting-map-files).
+Choropleth and scatter maps load their map files from the Infragistics CDN even when you host the SDK JavaScript files yourself. To host the map files too, see [Self-Hosting Map Files](../user/chart-types/choropleth-map.md#self-hosting-map-files).
 
 :::
 

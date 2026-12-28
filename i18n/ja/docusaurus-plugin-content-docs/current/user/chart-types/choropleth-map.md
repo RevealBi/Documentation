@@ -107,78 +107,11 @@ Reveal に場所の列を認識させるには、場所の完全名、[ISO 3166-
 
 このセクションは、Reveal SDK を Web アプリケーションに埋め込む開発者を対象としています。
 
-階級区分図は、実行時にマップ メタデータ、ローカライズされたマップ名、およびシェープ ファイルをダウンロードします。デフォルトでは、[SDK の JavaScript ファイルを自分でホストしている](../../web/install-client-sdk.md#javascript-ファイルを自分でホストする)場合でも、ブラウザーはこれらのファイルを Infragistics CDN (`dl.infragistics.com`) から要求します。ユーザーが CDN にアクセスできない場合や、すべてのアセットを自社のサーバーから配信する必要がある場合は、マップ ファイルを自分でホストしてください。
+階級区分図と散布マップは、実行時にマップ ファイルをダウンロードします。デフォルトでは、[SDK の JavaScript ファイルを自分でホストしている](../../web/install-client-sdk.md#javascript-ファイルを自分でホストする)場合でも、ブラウザーはマップ ファイルを Infragistics CDN (`dl.infragistics.com`) から要求します。この CDN を使用せずにマップを読み込むには、マップ ファイルもホストします。
 
-### デフォルトで行われる要求
-
-| ファイル | デフォルトの場所 | 制御する設定 |
-|---|---|---|
-| `MapData.json` (マップ メタデータ) | `https://dl.infragistics.com/xplatform/reveal/v1.0.0.2/` | `RevealSdkSettings.shapeFilesUrl` |
-| `MapStrings.*.json` (ローカライズされたマップ名) | `https://dl.infragistics.com/xplatform/reveal/v1.0.0.2/` | `RevealSdkSettings.shapeFilesUrl` |
-| `.shp` および `.dbf` シェープ ファイル | `dl.infragistics.com/xplatform/shapes/` (ページと同じプロトコル (HTTP または HTTPS)) | `MapData.json` の `serverPath` |
-
-### 必要なファイル
-
-<!-- Documentation#809: the map file source is the existing Infragistics CDN. The download steps and the script were tested on 2026-12-10 with Reveal SDK 2.3.2 and 1.8.4 (complete set served from the application's own host, CDN blocked, English and Japanese browser languages). Update this section if the SDK changes its default map file URLs or the MapData.json format. Publish this topic before or together with the API reference that links to its self-hosting-map-files anchor. -->
-
-マップ ファイルを、Web サーバーが配信する 1 つのフォルダー (たとえば `assets/maps`) に配置します。
-
-```
-assets/maps/
-├── MapData.json
-├── MapStrings.en.en.json
-├── MapStrings.en.ja.json
-├── MapStrings.ja.en.json
-├── world_countries_all.dbf
-├── world_countries_all.shp
-├── usa_states_ak_below.dbf
-├── usa_states_ak_below.shp
-└── ... (マップごとの .shp と .dbf のペア)
-```
-
-- `MapData.json` には利用可能なマップが記載されています。各マップの `fileName` は、対応する `.shp` と `.dbf` のペアの名前を示します。
-- `MapStrings` ファイルには、ローカライズされたマップ名が含まれています。`MapData.json` に記載されているすべての `MapStrings` ファイルを配置してください。SDK は、ブラウザーの言語と各マップの **[データの言語]** 設定に基づいて、読み込むファイルを選択します。
-- SDK が各マップについて要求するのは `.shp` ファイルと `.dbf` ファイルのみです。`.shx` ファイルなど、シェープ ファイルのその他の構成ファイルは要求しません。
-
-### マップ ファイルをダウンロードする
-
-SDK は、デフォルトのマップ ファイルを Infragistics CDN から読み込みます。マップ ファイルを自分でホストするには、同じファイルをダウンロードします。すべてのファイルは `MapData.json` に記載されています。
-
-1. `https://dl.infragistics.com/xplatform/reveal/v1.0.0.2/MapData.json` をダウンロードします。
-2. `localizationFiles` の各 `fileName` について、`https://dl.infragistics.com/xplatform/reveal/v1.0.0.2/<fileName>.json` をダウンロードします。
-3. `shapeFiles` の各 `fileName` について、`https://dl.infragistics.com/xplatform/shapes/` から `<fileName>.shp` と `<fileName>.dbf` をダウンロードします。`children` の下に記載されているマップも、すべての階層で含めてください。たとえば、米国のマップは入れ子になっています。`fileName` がないエントリはスキップします。
-4. すべてのファイルを 1 つのフォルダーに配置し、[シェープ ファイルの読み込み元](#シェープ-ファイルの読み込み元)の説明に従って `MapData.json` を編集します。ダウンロードしたままの `MapData.json` では、シェープ ファイルは引き続き CDN から読み込まれます。
-
-必要に応じて、次の PowerShell 7 スクリプトをファイル (たとえば `Get-MapFiles.ps1`) に保存して実行すると、すべてのファイルを `assets/maps` にダウンロードできます。スクリプトは、ダウンロードに失敗した時点で停止します。エラーで停止した場合、ファイルはそろっていません。原因を解決してから、スクリプトを再度実行してください。
-
-```powershell
-$ErrorActionPreference = 'Stop'
-$mapDataUrl = 'https://dl.infragistics.com/xplatform/reveal/v1.0.0.2/MapData.json'
-$dest = 'assets/maps'
-New-Item -ItemType Directory -Force $dest | Out-Null
-Invoke-WebRequest $mapDataUrl -OutFile "$dest/MapData.json"
-$mapData = Get-Content "$dest/MapData.json" -Raw | ConvertFrom-Json
-foreach ($name in $mapData.localizationFiles.fileName) {
-    Invoke-WebRequest ($mapDataUrl -replace 'MapData\.json$', "$name.json") -OutFile "$dest/$name.json"
-}
-function Get-ShapeFileName($maps) {
-    foreach ($map in $maps) { if ($map.fileName) { $map.fileName }; if ($map.children) { Get-ShapeFileName $map.children } }
-}
-$shapesUrl = $mapData.serverPath -replace '^http:', 'https:'
-foreach ($name in Get-ShapeFileName $mapData.shapeFiles | Sort-Object -Unique) {
-    foreach ($ext in 'shp', 'dbf') { Invoke-WebRequest "$shapesUrl$name.$ext" -OutFile "$dest/$name.$ext" }
-}
-```
-
-:::note
-
-CDN のマップ ファイルは特定の SDK リリースに対応しておらず、新しい SDK リリースがなくても変更される場合があります。この手順は Reveal SDK 2.3.2 および 1.8.4 でテストされています。ダウンロードしたファイルは保管しておいてください。SDK をアップグレードするときは、新しくダウンロードしたファイルで自動的に置き換えるのではなく、保管しているファイルでマップが正しく表示されることを確認してください。ファイルを再度ダウンロードした場合は、配置する前にマップをテストしてください。
-
-:::
-
-### マップ ファイルの URL を構成する
-
-ダッシュボードを読み込む前に、`shapeFilesUrl` にフォルダーの URL を設定します。SDK は `MapStrings` のファイル名をこの URL の末尾に直接追加するため、URL は**必ずスラッシュで終わる**必要があります。
+1. [MapServerFiles.zip](https://dl.revealbi.io/reveal/MapServerFiles/MapServerFiles.zip) をダウンロードします。
+2. すべてのファイルを、Web サーバーが配信する 1 つのフォルダー (たとえば `assets/maps`) に展開します。ファイルを編集する必要はありません。
+3. ダッシュボードを読み込む前に、`shapeFilesUrl` にそのフォルダーの URL を設定します。
 
 npm から SDK をインストールした場合は、`reveal-sdk` から `RevealSdkSettings` をインポートします。CDN または自分のサーバーから ESM ビルドを使用する場合は、他の SDK メンバーと同じ `reveal-sdk.esm.js` の URL からインポートします。
 
@@ -194,68 +127,26 @@ IIFE ビルド (`reveal-sdk.js`) を使用する場合、SDK メンバーはグ�
 Reveal.RevealSdkSettings.shapeFilesUrl = "https://example.com/assets/maps/";
 ```
 
-`RevealSdkSettings.visualizations.maps.shapeFilesUrl` も同じ設定です。詳細については、[JavaScript API リファレンス](https://help.revealbi.io/api/javascript/latest/classes/RevealSdkSettings.html#shapefilesurl)を参照してください。
+:::note Reveal SDK 2.3.2 以前
 
-:::note Reveal SDK 1.8.x
-
-Reveal SDK 1.8.x では、`$.ig.RevealSdkSettings.shapeFilesUrl = "https://example.com/assets/maps/";` で URL を設定します。
+`shapeFilesUrl` はスラッシュで終わる必要があります。また、これらのバージョンは一部のマップ ファイルを、`https://example.com/assets/maps//MapData.json` のようにスラッシュが連続する URL で要求するため、サーバーはこれらの URL を受け付ける必要があります。Amazon S3 など、URL のパスを正確なファイル名として扱うホストは、連続したスラッシュを 1 つにまとめるルールを追加しない限り、これらの要求を拒否します。
 
 :::
 
-### シェープ ファイルの読み込み元
-
-SDK は各マップについて `<base>/<fileName>.shp` と `<base>/<fileName>.dbf` を要求します。`<base>` には、次の値のうち最初に設定されているものが使用されます。
-
-1. `MapData.json` のマップごとの `serverOverride`。
-2. `MapData.json` の `serverPath`。
-3. `<shapeFilesUrl>/<relativeServerPath>`。`relativeServerPath` も `MapData.json` で設定します。
-
-`MapData.json` を配置する前に、これらの値を確認してください。CDN からダウンロードした `MapData.json` では `serverPath` が `http://dl.infragistics.com/xplatform/shapes/` に設定され、`relativeServerPath` が含まれていないため、シェープ ファイルは引き続き CDN から読み込まれます。シェープ ファイルを配置したフォルダーに応じて、次のように値を変更してください。
-
-- **`shapeFilesUrl` のフォルダー:** `serverPath` を `null` に、`relativeServerPath` を空の文字列に設定します。この場合、SDK は `https://example.com/assets/maps///world_countries_all.shp` のような URL を要求します。
-
-  ```json
-  "serverPath": null,
-  "relativeServerPath": "",
-  ```
-
-- **`shapeFilesUrl` のフォルダーのサブフォルダー:** `serverPath` を `null` に、`relativeServerPath` をサブフォルダー名に設定します (例: `"relativeServerPath": "shapes"`)。この場合、SDK は `https://example.com/assets/maps//shapes/world_countries_all.shp` のような URL を要求します。
-- **その他のフォルダー:** `serverPath` に、フォルダーの絶対 URL を末尾にスラッシュを付けずに設定します (例: `"serverPath": "https://example.com/assets/maps"`)。
-
-`serverOverride` が設定されているマップは、代わりにその URL からシェープ ファイルを読み込みます。
-
-:::caution
-
-`serverPath` が `null` または空の場合は、空の文字列であっても必ず `relativeServerPath` を設定してください。`relativeServerPath` がないと、SDK は `null` という名前のフォルダーからシェープ ファイルを要求し (例: `https://example.com/assets/maps//null/world_countries_all.shp`)、マップは空白のままになります。
-
-:::
-
-SDK は `serverPath` のプロトコルをページのプロトコルに変更します。HTTPS のページでは `http:` が `https:` に、HTTP のページでは `https:` が `http:` に変わります。そのため、`serverPath` のホストは、アプリケーションのページと同じプロトコルでシェープ ファイルを配信する必要があります。`shapeFilesUrl` のプロトコルは変更されません。
-
-### マップ ファイルの URL に含まれる連続したスラッシュ
-
-SDK は `shapeFilesUrl` と `MapData.json` の間、およびシェープ ファイルの URL の各部分の間にスラッシュを挿入します。`shapeFilesUrl` はスラッシュで終わるため、これらの URL にはスラッシュが連続して含まれます (例: `https://example.com/assets/maps//MapData.json`)。ASP.NET Core の静的ファイル ミドルウェアなど、URL のパスをフォルダーとして解決する Web サーバーは、これらの URL を配信します。URL のパスを正確なファイル名として扱うホストは、代わりに 404 を返します。このようなホストでは、連続したスラッシュを 1 つにまとめるルールを追加してください。`serverPath` に絶対 URL を設定すると、シェープ ファイルの URL からは連続したスラッシュがなくなりますが、`MapData.json` の URL には残ります。
+Mapbox や OpenStreetMap などのタイル マップ プロバイダーを使用する散布マップは、引き続きそのプロバイダーに背景のタイルを要求します。
 
 ### ホスティングの要件
 
-- `.shp` ファイルと `.dbf` ファイルを、たとえば `application/octet-stream` として配信してください。IIS や ASP.NET Core の静的ファイル ミドルウェアなど、一部の Web サーバーはデフォルトでは不明なファイルの種類を配信しません。
+- `.shp` ファイルと `.dbf` ファイルを配信してください。IIS や ASP.NET Core の静的ファイル ミドルウェアなど、一部の Web サーバーはデフォルトでは不明なファイルの種類を配信しません。
 - アプリケーションでコンテンツ セキュリティ ポリシー (CSP) を使用している場合は、`connect-src` でマップ ファイルのホストを許可してください。
-- マップ ファイルをページとは異なるオリジン (スキーム、ホスト、またはポートが異なる) でホストする場合は、マップ ファイルのホストで CORS を構成してください。
-  - SDK は `MapData.json` と `MapStrings` ファイルを `Cache-Control` ヘッダー付きで要求するため、ブラウザーはそれぞれの要求の前にプリフライト `OPTIONS` 要求を送信します。プリフライトには、2xx ステータス、アプリケーションのオリジンを指定した `Access-Control-Allow-Origin` ヘッダー、および `Cache-Control` を含む `Access-Control-Allow-Headers` ヘッダーで応答してください。
-  - `.shp` ファイルと `.dbf` ファイルを含むすべてのマップ ファイルの応答で、`Access-Control-Allow-Origin` ヘッダーを返してください。SDK は `.shp` ファイルと `.dbf` ファイルをカスタム ヘッダーなしで要求するため、ブラウザーはこれらのファイルにはプリフライトを送信しません。
-- SDK は、`RevealSdkSettings.setAdditionalHeadersProvider` のヘッダーと、`RevealSdkSettings.requestWithCredentialsFlag` を `true` に設定した場合の資格情報を、`RevealSdkSettings.setBaseUrl` で設定した URL (デフォルトではページのオリジン) で始まる URL への要求にのみ追加します。Reveal サーバーがマップ ファイルをホストする場合など、マップ ファイルがその URL の下にあり、ページとは異なるオリジンにある場合は、`MapData.json` と `MapStrings` の要求にこれらのヘッダーと資格情報が含まれます。その場合は、マップ ファイルのホストを次のようにも構成してください。
-  - これらの URL に対して追加ヘッダー プロバイダーが返すヘッダーの名前を、`Cache-Control` と共に `Access-Control-Allow-Headers` に含めてください。
-  - `requestWithCredentialsFlag` が `true` の場合は、プリフライトの応答とすべてのマップ ファイルの応答で `Access-Control-Allow-Credentials: true` を返し、`Access-Control-Allow-Origin` にアプリケーションのオリジンを指定してください。資格情報を含む要求では、ブラウザーはワイルドカード `*` を拒否します。
+- マップ ファイルがページとは異なるオリジンにある場合は、マップ ファイルのホストで CORS を構成してください。プリフライト `OPTIONS` 要求に応答し、`Cache-Control` 要求ヘッダーを許可し、すべてのマップ ファイルで `Access-Control-Allow-Origin` を返します。
+- そのホストが Reveal サーバー (`setBaseUrl` の URL) でもある場合は、`setAdditionalHeadersProvider` で追加するヘッダーも許可してください。`requestWithCredentialsFlag` を `true` に設定する場合は、`Access-Control-Allow-Credentials: true` を返し、`*` の代わりにアプリケーションのオリジンを返す必要もあります。
 
 ### 空白のマップのトラブルシューティング
 
-マップ ファイルを自分でホストした後に階級区分図が空白のままになる場合は、ブラウザーの開発者ツールを開き、**[ネットワーク]** タブで **[キャッシュを無効にする]** を選択して、ページを再読み込みします。要求を `MapData`、`MapStrings`、`.shp`、`.dbf` でフィルターし、すべての要求が自分のホストに送信され、ステータス 200 を返すことを確認してください。
+マップが空白のままになる場合は、ブラウザーの開発者ツールの **[ネットワーク]** タブを開き、ページを再読み込みして、マップ ファイルの要求を確認します。
 
-- `.../mapsMapStrings.en.en.json` のような要求は、`shapeFilesUrl` の末尾にスラッシュがないことを示します。
-- `dl.infragistics.com` へのシェープ ファイルの要求は、`MapData.json` の `serverPath` がまだ CDN を指していることを示します。
-- `/null/` を含む URL へのシェープ ファイルの要求は、`serverPath` が `null` または空で、`MapData.json` に `relativeServerPath` がない可能性を示します。まずこれらの値を確認してください。
-- HTTP または HTTPS でのシェープ ファイルの要求が失敗する場合は、`serverPath` のホストがページのプロトコルでシェープ ファイルを配信していないことを示します。
-- `//` を含む URL に対する 404 応答は、ホストが連続したスラッシュを受け付けない可能性を示します。確認するには、スラッシュを 1 つにした同じ URL を要求してください。その要求が成功する場合は、ホストが連続したスラッシュを受け付けていません。
-- 要求が CORS ポリシーによってブロックされたというコンソール エラーは、マップ ファイルのホストがプリフライト要求に応答していないか、必要な CORS ヘッダーを返していないことを示します。エラー メッセージには、不足しているヘッダーまたは許可されていないヘッダーの名前が表示されます。ブラウザーは、`Access-Control-Max-Age` ヘッダーで許可される期間、プリフライトの結果をキャッシュすることがあります。CORS の構成を変更した後は、新しいプライベート ウィンドウでテストするか、キャッシュされた結果の有効期限が切れるまで待ってください。
-
-マップ ファイルの読み込みに失敗しても SDK は独自のエラーをログに出力しないため、コンソールに表示されるのはブラウザーのエラーのみです。CDN に依存していないことを確認するには、開発者ツールの **[ネットワーク要求のブロック]** パネルで `dl.infragistics.com` をブロックし、**[キャッシュを無効にする]** を選択したまま、階級区分図を含むダッシュボードを読み込みます。
+- **`dl.infragistics.com` への要求:** ダッシュボードを読み込む前に `shapeFilesUrl` が設定されていません。
+- **`.shp` ファイルまたは `.dbf` ファイルの 404:** Web サーバーがこれらのファイルの種類を配信していません。
+- **`//` を含む URL、または `.../mapsMapStrings.en.en.json` のようにスラッシュがない URL の 404 または 403:** Reveal SDK 2.3.2 以前の場合は、上記の注を参照してください。
+- **コンソールの CORS エラー:** マップ ファイルのホストが上記の CORS の要件を満たしていません。

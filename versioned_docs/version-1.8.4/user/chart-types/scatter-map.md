@@ -74,6 +74,10 @@ Zooming also allows you to change the clear shapes Reveal uses as a map backgrou
 
 ![A scatter map showing the average age of Population in East Asia zoomed in and using image tiles](images/scatter-map-image-tiles-enabled.png)
 
+:::note
+By default, scatter maps load their map files from the Infragistics CDN. To host the map files yourself, see [Self-Hosting Map Files](choropleth-map.md#self-hosting-map-files).
+:::
+
 
 ## Creating a Scatter Map
 
