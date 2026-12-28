@@ -13,6 +13,11 @@ Only supported for Database and REST providers.
 This class will perform the actual replacement of the MS SQL Server information with the encoded values. 
 
 ```cs
+using System.Threading.Tasks;
+using Reveal.Sdk;
+using Reveal.Sdk.Data;
+using Reveal.Sdk.Data.Microsoft.SqlServer;
+
 internal class SampleEncoder : IRVObjectEncoder
 {
     public Task<RVDashboardDataSource> Encode(IRVUserContext userContext, RVDashboardDataSource dataSource)
@@ -64,7 +69,7 @@ internal class SampleEncoder : IRVObjectEncoder
         }
         else if (name == "real_table_name_2")
         {
-            name = "Table_2"   
+            name = "Table_2";
         } 
         // else etc.
         return name;
@@ -115,8 +120,8 @@ By modifying the `RVDataSourceItem` item that is provided as an argument in the 
 			.AddSettings(settings =>
             {
                 settings.LocalFileStoragePath = "Data";
-                settings.DataCachePath = cacheFilePath;
-                settings.CachePath = cacheFilePath;
+                settings.DataCachePath = "your-data-cache-path";
+                settings.CachePath = "your-cache-path";
             });
         });
 ```
@@ -124,6 +129,11 @@ By modifying the `RVDataSourceItem` item that is provided as an argument in the 
 **Step 3** - In the ASP.NET Web API server application, create a class that implements `IRVDataSourceProvider`. This class will perform the actual replacement of the Database/REST settings. The `ChangeDataSourceItemAsync` method of this class returns the `RVDataSourceItem` that the visualization will use to get its data. By modifying the `RVDataSourceItem` item that is provided as an argument in the `ChangeDataSourceItemAsync` method, you can change which server or table to get your data from. You can change the MS SQL Server host, database,id and table name of every MS SQL Server data source item in your dashboard by casting each `RVDataSource` as a `RVSqlServerDataSource` and every `RVDataSourceItem` as a `RVSqlServerDataSourceItem`, modifying it's properties as follows:
 
 ```cs
+using System.Threading.Tasks;
+using Reveal.Sdk;
+using Reveal.Sdk.Data;
+using Reveal.Sdk.Data.Microsoft.SqlServer;
+
 internal class LocalSamplesDataSourceProvider : IRVDataSourceProvider
 {
     public Task<RVDashboardDataSource> ChangeDataSourceAsync(IRVUserContext userContext, RVDashboardDataSource dataSource)
@@ -173,7 +183,7 @@ internal class LocalSamplesDataSourceProvider : IRVDataSourceProvider
         }
         else if (name == "Table_2")
         {
-            name = "real_table_name_2"
+            name = "real_table_name_2";
         } 
         // else etc.
 
@@ -221,12 +231,12 @@ internal class LocalSamplesDataSourceProvider : IRVDataSourceProvider
         builder
         // Registers LocalSamplesDataSourceProvider, which in step 3 decodes the previously encoded values.
         .AddDataSourceProvider<LocalSamplesDataSourceProvider>()
-        .AddObjectEncoder<SamplesDataSource>()
+        .AddObjectEncoder<SampleEncoder>()
 		.AddSettings(settings =>
             {
                 settings.LocalFileStoragePath = "Data";
-                settings.DataCachePath = cacheFilePath;
-                settings.CachePath = cacheFilePath;
+                settings.DataCachePath = "your-data-cache-path";
+                settings.CachePath = "your-cache-path";
             });
     });
 ```
