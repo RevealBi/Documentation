@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { allComponents } from './lib/cyclonedx.mjs';
 
 const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url));
 const REPOSITORY_ROOT = path.resolve(SCRIPT_DIRECTORY, '..', '..');
@@ -83,7 +84,8 @@ function componentMatches(component, packageData) {
 }
 
 function findComponentReferences(document, packageData) {
-  const components = [document.metadata?.component, ...(document.components ?? [])].filter(Boolean);
+  // Components can be nested, as in an SBOM that a package ships, so the whole tree is searched.
+  const components = [document.metadata?.component, ...allComponents(document)].filter(Boolean);
   const references = components
     .filter(component => componentMatches(component, packageData))
     .map(component => component['bom-ref'])

@@ -1,5 +1,9 @@
 # Dependencies
 /node_modules
+/scripts/sbom/node_modules
+
+# SBOM generator output
+/scripts/sbom/out
 
 # Production
 /build
