@@ -123,15 +123,18 @@ Create React App does not expose its Webpack configuration, so this requires an 
 
 ### Issue
 
-A Next.js application that imports `reveal-sdk` or `reveal-sdk-wrappers-react` fails during `next build`:
+A Next.js application fails with this error when code that runs on the server imports `reveal-sdk` or `reveal-sdk-wrappers-react`:
 
 ```
 ReferenceError: window is not defined
 ```
 
-In the App Router, a page that is rendered on each request, for example with `force-dynamic`, passes the build but returns HTTP 500 in production.
+The error can appear at two moments:
 
-With `next dev`, the page returns HTTP 500. In the App Router, the dashboard can still appear in the browser, so you may first notice the error in the production build. In the Pages Router, the dashboard does not appear.
+- **During `next build`**, when Next.js loads or prerenders the page.
+- **When the page is requested**, with `next dev` or in production. The page can return HTTP 500. If Next.js has already started to send the page, the status is 200 and the error is only in the server log.
+
+A successful build does not prove that the page works. In the App Router, a page that is rendered on each request, for example with `force-dynamic`, can pass the build and fail when it is requested. The dashboard can still appear in the browser, so also check the server log.
 
 ### Cause and Context
 
@@ -140,6 +143,13 @@ Reveal SDK needs browser objects, such as `window`, as soon as it is imported. N
 ### Workaround
 
 Load the component that imports Reveal SDK with `next/dynamic` and `ssr: false`.
+
+Before you start, make sure you have:
+
+- The `reveal-sdk` package installed. If you use the React wrapper, also install `reveal-sdk-wrappers-react`.
+- A Reveal SDK server that the browser can reach, with a dashboard to load. See [Installing the Server SDK](install-server-sdk.md).
+
+The examples use `http://localhost:5111/` as the server URL and `Sales` as the dashboard ID. Change both values to match your application.
 
 #### App Router
 
@@ -221,9 +231,30 @@ export default function Page() {
 }
 ```
 
-#### Both Routers
+#### React Wrapper
 
-Import `reveal-sdk` and `reveal-sdk-wrappers-react` only in files that are loaded this way. A normal import in any other component brings the error back.
+If you use `reveal-sdk-wrappers-react`, replace the component from step 1 with this one. The other files stay the same in both routers.
+
+```tsx title="reveal-dashboard.tsx"
+"use client";
+
+import { RevealSdkSettings } from "reveal-sdk";
+import { RvRevealView } from "reveal-sdk-wrappers-react";
+
+RevealSdkSettings.setBaseUrl("http://localhost:5111/");
+
+export default function RevealDashboard() {
+    return (
+        <div style={{ height: "100vh" }}>
+            <RvRevealView dashboard="Sales" />
+        </div>
+    );
+}
+```
+
+#### Imports in Other Files
+
+The component that you load this way, and the files that only it imports, can use normal `import` statements for `reveal-sdk` and `reveal-sdk-wrappers-react`. If a page, a layout or another component that runs on the server also imports one of these files or packages, the error comes back.
 
 ## Custom Visualizations Not Supported on Export
 
